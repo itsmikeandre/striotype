@@ -1,0 +1,12 @@
+{
+  // Cloudflare Workers static assets. There is no Worker script: the site is only files.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "striotype",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Serves studio/index.html at exactly /studio, without a redirect.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

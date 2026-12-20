@@ -1,0 +1,326 @@
+---
+import Site from '../layouts/Site.astro';
+import { ISSUES, REPOSITORY, repositoryFile } from '../lib/site';
+
+const groups = [
+  {
+    title: 'Use the studio',
+    links: [
+      { id: 'first-barcode', label: 'Make a barcode' },
+      { id: 'label', label: 'Design a label' },
+      { id: 'data', label: 'Enter data' },
+      { id: 'design', label: 'Adjust a barcode' },
+      { id: 'export', label: 'Download artwork' },
+      { id: 'print', label: 'Print' },
+      { id: 'save', label: 'Save a design' },
+      { id: 'privacy', label: 'Privacy' },
+    ],
+  },
+  {
+    title: 'Run the project',
+    links: [
+      { id: 'install', label: 'Install locally' },
+      { id: 'modify', label: 'Modify the code' },
+      { id: 'self-host', label: 'Self-host' },
+      { id: 'contribute', label: 'Contribute' },
+    ],
+  },
+];
+---
+
+<Site
+  title="Documentation | Striotype"
+  description="How to design barcodes and labels with Striotype, run it locally, host your own copy and contribute."
+>
+  <div class="wrap docs">
+    <nav aria-label="On this page" class="docs-nav">
+      {groups.map(({ title, links }) => (
+        <div>
+          <p>{title}</p>
+          <ul>
+            {links.map(({ id, label }) => (
+              <li>
+                <a href={`#${id}`}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+
+    <div class="prose">
+      <h1>Documentation</h1>
+      <p class="lead">
+        Striotype designs barcodes and labels entirely in your browser. There’s nothing to install
+        or sign up for.
+      </p>
+
+      <h2 id="first-barcode">Make a barcode</h2>
+      <ol>
+        <li>
+          Open the <a href="/studio">studio</a>. It starts with a single barcode.
+        </li>
+        <li>
+          Choose a format. The <a href="/formats">format guide</a> helps if you’re not sure which.
+        </li>
+        <li>Type your data. The barcode updates as you type.</li>
+        <li>
+          Select <strong>Download</strong>, then SVG or PNG.
+        </li>
+      </ol>
+      <p>The page is the size of the barcode, so the file holds the barcode and nothing else.</p>
+
+      <h2 id="label">Design a label</h2>
+      <p>
+        <strong>Templates</strong> has shipping, address, product and shelf labels, asset tags and
+        more. Open one and replace its example text, or use <strong>Add</strong> to put barcodes,
+        text, shapes and pictures on the page. To change the size of the page, select an empty part
+        of it.
+      </p>
+      <dl>
+        <dt>Move</dt>
+        <dd>
+          Drag an item. It snaps to the page and to other items. With the keyboard, use the arrow
+          keys. Add <kbd>Shift</kbd> for 10 mm steps or <kbd>Alt</kbd> for 0.1 mm.
+        </dd>
+        <dt>Resize</dt>
+        <dd>
+          Drag a handle, or type a size in the settings. Barcodes are redrawn with wider or narrower
+          bars, never stretched.
+        </dd>
+        <dt>Arrange</dt>
+        <dd>
+          <strong>Layers</strong> lists everything on the page and changes what’s in front.
+        </dd>
+        <dt>Other keys</dt>
+        <dd>
+          <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes, <kbd>Ctrl</kbd> <kbd>Y</kbd> redoes, <kbd>Ctrl</kbd>{' '}
+          <kbd>D</kbd> duplicates and <kbd>Delete</kbd> removes. On a Mac, use <kbd>⌘</kbd>.
+        </dd>
+      </dl>
+      <p>
+        The shipping label is for your own parcels and stock. Carriers issue labels with their own
+        barcodes, and a label made here doesn’t replace one.
+      </p>
+      <p>
+        Text can be set in languages that use the Latin alphabet, or in others with a font of your
+        own. Scripts that join or reorder letters, such as Arabic and Hindi, aren’t supported yet.
+      </p>
+
+      <h2 id="data">Enter data</h2>
+      <p>
+        Striotype checks your data against the rules of the format: which characters it allows, how
+        long it can be and whether the check digit is right. If something is wrong, a message by the
+        field says what and, where it can, offers a correction. Your data never changes unless you
+        choose one.
+      </p>
+      <p>
+        For EAN-13 and UPC-A you can leave out the last digit. Striotype works out the check digit
+        and shows you the complete number.
+      </p>
+      <p>
+        While data is invalid, the last valid barcode is shown faded, and downloads and printing are
+        turned off.
+      </p>
+
+      <h2 id="design">Adjust a barcode</h2>
+      <dl>
+        <dt>Size</dt>
+        <dd>
+          Start from a preset, then fine-tune the narrowest bar and the height. EAN-13 and UPC-A use
+          a magnification instead, from 80% to 200% of the standard size. QR codes have a square
+          size.
+        </dd>
+        <dt>Error correction</dt>
+        <dd>
+          For QR codes. A higher level still scans with more of the code dirty or damaged, but needs
+          more squares.
+        </dd>
+        <dt>Colours</dt>
+        <dd>
+          Dark bars on a light background scan best. Most scanners use red light, so red bars can
+          look blank to them. Striotype warns you when a combination is risky.
+        </dd>
+        <dt>Readable text</dt>
+        <dd>
+          Prints the data under the bars, so people can type it in if a scan fails. Choose a font
+          from the list, or select <strong>Use your own font</strong> to open a TTF or OTF file. The
+          file is read on your device and forgotten when you close the page.
+        </dd>
+        <dt>Advanced</dt>
+        <dd>
+          Text size, extra padding, a transparent background and Code 39’s optional check character.
+        </dd>
+      </dl>
+      <p>
+        The shaded areas beside the bars are <strong>quiet zones</strong>, clear space a scanner
+        needs to find the barcode. They’re part of the artwork and no setting removes them.
+        Striotype tells you if something on the page covers them.
+      </p>
+      <p>Zoom and measurements only change what you see. They’re never part of the download.</p>
+
+      <h2 id="export">Download artwork</h2>
+      <h3>SVG, for print and design software</h3>
+      <p>
+        An SVG is vector artwork sized in millimetres. Place it at 100% to keep the size shown in
+        the studio. Text is converted to outlines, so no font is needed.
+      </p>
+      <h3>PNG, for software that can’t use SVG</h3>
+      <p>
+        Choose 203, 300, 600 or 1200 dpi. Striotype gives every bar a whole number of pixels, so the
+        actual resolution can differ a little from your choice. It’s shown under the button and
+        stored in the file. If your barcodes have bar widths that can’t share a resolution, the menu
+        says so. Don’t resize a PNG afterwards, because that blurs the edges.
+      </p>
+      <p>
+        PNG files are limited to 8,192 pixels a side and 16 million pixels overall. Use the SVG for
+        anything larger.
+      </p>
+
+      <h2 id="print">Print</h2>
+      <p>
+        Select <strong>Print</strong>, then choose paper or a label printer. Paper prints one copy
+        on an A4 or Letter sheet. Label printer makes each page the size of your design, so load
+        labels of that size. In the print dialog, set the scale to 100% and turn off any “fit to
+        page” option, because either one changes the size of the barcode.
+      </p>
+      <p>
+        Striotype can’t check the printed result, which depends on the printer, material, size and
+        scanner. It isn’t a barcode verifier and doesn’t certify GS1 compliance. Before a production
+        run:
+      </p>
+      <ol>
+        <li>Print a sample at full size on the real material.</li>
+        <li>Scan it with the equipment that will be used.</li>
+        <li>Compare the scanned result with your data.</li>
+      </ol>
+      <p>
+        Product numbers for retail are issued by <a href="https://www.gs1.org/">GS1</a>. Striotype
+        draws the number you enter and can’t tell whether it’s yours to use.
+      </p>
+
+      <h2 id="save">Save a design</h2>
+      <p>
+        <strong>File</strong> saves your design as a <code>.striotype</code> file that you can open
+        again later. Striotype keeps no copy, so closing the page without saving loses your work.
+        The file includes your pictures, but not fonts you added. Add those again after opening it.
+      </p>
+
+      <h2 id="privacy">Privacy</h2>
+      <p>
+        Designs are made on your device. Striotype has no accounts, analytics or cookies, and only
+        saves a design when you ask, to a file of your own. Pictures you add are redrawn first,
+        which removes hidden details such as where a photo was taken. A security policy in each page
+        tells your browser to block data connections. As with any website, the host can see which
+        pages are requested.
+      </p>
+
+      <h2 id="install">Install locally</h2>
+      <p>
+        You need <a href="https://git-scm.com/">Git</a> and{' '}
+        <a href="https://pnpm.io/installation">pnpm</a> 10.14 or newer. pnpm downloads the right
+        Node.js for this project and leaves the one on your system alone.
+      </p>
+      <pre class="code"><code>git clone {REPOSITORY}.git
+cd striotype
+pnpm install
+pnpm dev</code></pre>
+      <p>
+        Then open <code>http://localhost:4321</code>.
+      </p>
+
+      <h2 id="modify">Modify the code</h2>
+      <p>The website and the studio share one codebase.</p>
+      <dl>
+        <dt>
+          <code>src/lib/barcode</code>
+        </dt>
+        <dd>Barcode formats, validation and rendering. It doesn’t depend on the interface.</dd>
+        <dt>
+          <code>src/lib/design</code>
+        </dt>
+        <dd>Pages with barcodes, text, shapes and pictures: templates, files and downloads.</dd>
+        <dt>
+          <code>src/components/editor</code>
+        </dt>
+        <dd>The studio’s interface.</dd>
+        <dt>
+          <code>src/pages</code>
+        </dt>
+        <dd>One file for each page.</dd>
+        <dt>
+          <code>src/styles</code>
+        </dt>
+        <dd>
+          Design tokens and component styles in <code>global.css</code>, page layout in{' '}
+          <code>site.css</code>.
+        </dd>
+        <dt>
+          <code>src/lib/brand.ts</code>
+        </dt>
+        <dd>
+          The logo. Run <code>pnpm brand</code> after a change to rebuild every logo file.
+        </dd>
+      </dl>
+      <p>Run these before you share a change:</p>
+      <pre class="code"><code>pnpm format:check
+pnpm lint
+pnpm check
+pnpm test
+pnpm build
+pnpm test:e2e</code></pre>
+      <p>
+        The last one needs browsers, which you install once with{' '}
+        <code>pnpm exec playwright install</code>.
+      </p>
+
+      <h2 id="self-host">Self-host</h2>
+      <p>
+        <code>pnpm build</code> writes the whole site to <code>dist/</code> as static files. Serve
+        that folder from the root of a domain with any web host. There’s no server or database to
+        run.
+      </p>
+      <p>
+        Set <code>SITE_URL</code> to your address when you build. It gives shared links a preview
+        image and tells search engines the right address. The build works without it.
+      </p>
+      <pre class="code"><code>SITE_URL=https://barcodes.example.com pnpm build</code></pre>
+      <p>In PowerShell:</p>
+      <pre class="code"><code>$env:SITE_URL = 'https://barcodes.example.com'
+pnpm build</code></pre>
+      <h3>Cloudflare</h3>
+      <p>
+        The repository includes configuration for Cloudflare Workers static assets. After building,
+        this deploys to your own account:
+      </p>
+      <pre class="code"><code>pnpm dlx wrangler deploy</code></pre>
+      <h3>Other hosts</h3>
+      <p>
+        Cloudflare reads extra security and caching headers from <code>public/_headers</code>. On a
+        host that doesn’t, set the same headers in its own configuration, and have it serve{' '}
+        <code>404.html</code> for missing pages.
+      </p>
+
+      <h2 id="contribute">Contribute</h2>
+      <p>
+        Bug reports, ideas and code are welcome. Open an issue before starting anything larger than
+        a small fix, so the approach can be agreed first.
+      </p>
+      <ul>
+        <li>
+          <a href={REPOSITORY}>Browse the source code</a>
+        </li>
+        <li>
+          <a href={ISSUES}>Report a problem or suggest an idea</a>
+        </li>
+        <li>
+          <a href={repositoryFile('CONTRIBUTING.md')}>Read the contributing guide</a>
+        </li>
+        <li>
+          <a href={repositoryFile('SECURITY.md')}>Report a security problem privately</a>
+        </li>
+      </ul>
+      <p>Issues are public, so leave out real barcode data you wouldn’t want shared.</p>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,96 @@
+---
+import BarcodeArtwork from '../components/site/BarcodeArtwork.astro';
+import Site from '../layouts/Site.astro';
+import { FORMATS, SYMBOLOGIES } from '../lib/barcode/formats';
+import { FORMAT_GUIDE } from '../lib/format-guide';
+import { repositoryFile } from '../lib/site';
+---
+
+<Site
+  title="Barcode formats | Striotype"
+  description="What Code 128, Code 39, EAN-13, UPC-A and QR Code are for, what each one accepts and how to choose."
+>
+  <div class="wrap page-head">
+    <h1>Choose a barcode format</h1>
+    <p class="lead">
+      Start with what you’re labelling. If someone else will scan it, such as a shop or a carrier,
+      ask which format they need.
+    </p>
+    <dl class="chooser">
+      {SYMBOLOGIES.map((symbology) => (
+        <div>
+          <dt>{FORMAT_GUIDE[symbology].choose}</dt>
+          <dd>
+            <a href={`#${symbology}`}>{FORMATS[symbology].name}</a>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  {SYMBOLOGIES.map((symbology) => {
+    const { name, accepts, example, moduleWidthMm, barHeightMm, quietZone } = FORMATS[symbology];
+    const { summary, uses, notes } = FORMAT_GUIDE[symbology];
+    const matrix = FORMATS[symbology].kind === 'matrix';
+    return (
+      <section class="wrap guide" id={symbology} aria-labelledby={`${symbology}-name`}>
+        <div class="guide-text">
+          <h2 id={`${symbology}-name`}>{name}</h2>
+          <p class="lead">{summary}</p>
+          <ul class="notes">
+            {notes.map((note) => (
+              <li>{note}</li>
+            ))}
+          </ul>
+          <a href={`/studio#${symbology}`} class="button">
+            Open {name} in the studio
+          </a>
+        </div>
+        <div class="guide-spec">
+          <div class="guide-art">
+            <BarcodeArtwork symbology={symbology} />
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Used for</dt>
+              <dd>{uses.join(', ')}</dd>
+            </div>
+            <div>
+              <dt>Accepts</dt>
+              <dd>{accepts}</dd>
+            </div>
+            <div>
+              <dt>Example</dt>
+              <dd class="font-mono">{example}</dd>
+            </div>
+            <div>
+              <dt>{matrix ? 'Square size' : 'Narrowest bar'}</dt>
+              <dd>{`${moduleWidthMm.min} to ${moduleWidthMm.max} mm`}</dd>
+            </div>
+            {!matrix && (
+              <div>
+                <dt>Bar height</dt>
+                <dd>{`${barHeightMm.min} to ${barHeightMm.max} mm`}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{matrix ? 'Quiet zone' : 'Quiet zones'}</dt>
+              <dd>
+                {matrix
+                  ? `${quietZone.left} squares wide on every side`
+                  : `${quietZone.left} narrow bars wide on the left, ${quietZone.right} on the right`}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    );
+  })}
+
+  <div class="wrap section">
+    <p class="measure text-muted">
+      Some of these limits are Striotype’s own, set to keep barcodes usable.{' '}
+      <a href={repositoryFile('docs/barcode-rules.md')}>Barcode rules</a> says which, with sources.
+    </p>
+  </div>
+</Site>
