@@ -36,24 +36,24 @@ There are no accounts, no generation API and no uploads. Create locally, save yo
 
 ## Supported formats
 
-| Format | Typical use |
-| --- | --- |
-| Code 128 | Inventory, logistics and internal identifiers |
-| Code 39 | Asset tracking and industrial identification |
-| EAN-13 | Retail products with 13-digit GTINs |
-| UPC-A | Retail products with 12-digit GTINs |
-| QR Code | Links, text and other machine-readable content |
+| Format   | Typical use                                    |
+| -------- | ---------------------------------------------- |
+| Code 128 | Inventory, logistics and internal identifiers  |
+| Code 39  | Asset tracking and industrial identification   |
+| EAN-13   | Retail products with 13-digit GTINs            |
+| UPC-A    | Retail products with 12-digit GTINs            |
+| QR Code  | Links, text and other machine-readable content |
 
 See the [barcode rules](docs/barcode-rules.md) for supported input, size limits, quiet zones and validation details.
 
 ## Made for real-world output
 
-| Output | Detail |
-| --- | --- |
-| SVG | Scalable vector artwork with physical dimensions in millimetres. |
-| PNG | Raster export with selectable target resolutions of 203, 300, 600 or 1200 dpi, whole-pixel bar rendering and embedded resolution metadata. |
-| Print | Print layouts at their intended physical size using the browser's print dialog; use 100% scaling. |
-| Design file | Save your editable design locally and return to it later. |
+| Output      | Detail                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| SVG         | Scalable vector artwork with physical dimensions in millimetres.                                                                           |
+| PNG         | Raster export with selectable target resolutions of 203, 300, 600 or 1200 dpi, whole-pixel bar rendering and embedded resolution metadata. |
+| Print       | Print layouts at their intended physical size using the browser's print dialog; use 100% scaling.                                          |
+| Design file | Save your editable design locally and return to it later.                                                                                  |
 
 Prefer SVG when exact vector geometry matters. PNG resolution may be adjusted to align modules with whole pixels, and the studio reports compromises when several bar widths cannot fit the selected resolution.
 
