@@ -1,0 +1,35 @@
+---
+import {
+  INK,
+  LOGO_WIDTH,
+  MARK_PATH,
+  MARK_SIZE,
+  SPECTRUM,
+  SPECTRUM_LINE,
+  WORDMARK_PATH,
+  WORDMARK_POSITION,
+} from '../../lib/brand';
+
+interface Props {
+  height: number;
+}
+
+const { height } = Astro.props;
+const { x, y } = WORDMARK_POSITION;
+---
+
+<svg
+  viewBox={`0 0 ${LOGO_WIDTH} ${MARK_SIZE}`}
+  width={(height * LOGO_WIDTH) / MARK_SIZE}
+  height={height}
+  role="img"
+  aria-label="Striotype"
+>
+  <linearGradient id="logo-spectrum" gradientUnits="userSpaceOnUse" {...SPECTRUM_LINE}>
+    {SPECTRUM.map(({ offset, colour }) => (
+      <stop offset={offset} stop-color={colour} />
+    ))}
+  </linearGradient>
+  <path fill="url(#logo-spectrum)" d={MARK_PATH}></path>
+  <path fill={INK} transform={`translate(${x} ${y})`} d={WORDMARK_PATH}></path>
+</svg>

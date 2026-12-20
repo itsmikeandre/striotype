@@ -1,0 +1,23 @@
+---
+/** A real barcode, drawn by the studio's own renderer when the site is built. */
+import { createDocument } from '../../lib/barcode/defaults';
+import { FORMATS } from '../../lib/barcode/formats';
+import { renderBarcode } from '../../lib/barcode/render';
+import type { Symbology } from '../../lib/barcode/types';
+
+interface Props {
+  symbology: Symbology;
+}
+
+const { symbology } = Astro.props;
+const result = renderBarcode(createDocument(symbology));
+if (!result.ok) throw new Error(result.error.message);
+const { svg, layout, encodedValue } = result.value;
+---
+
+<img
+  src={`data:image/svg+xml,${encodeURIComponent(svg)}`}
+  alt={`${FORMATS[symbology].name} barcode for ${encodedValue}`}
+  width={layout.width}
+  height={layout.height}
+/>

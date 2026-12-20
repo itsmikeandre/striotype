@@ -1,0 +1,58 @@
+---
+import HeroMark from '../components/site/HeroMark.astro';
+import Site from '../layouts/Site.astro';
+---
+
+<Site
+  title="Striotype: open-source barcode and label studio"
+  description="Design barcodes, QR codes and shipping labels in your browser, then print them or download SVG and PNG. Free, open source and private."
+>
+  <div class="wrap home">
+    <section class="home-intro">
+      <HeroMark />
+      <h1>Barcodes, drawn to the millimetre</h1>
+      <p class="lead">
+        A free, open-source studio for barcodes, QR codes and shipping labels. Start from a
+        template, then print or download.
+      </p>
+      <a href="/studio" class="button button-primary button-large">
+        Open the studio
+      </a>
+    </section>
+
+    <figure class="picture-frame">
+      <picture>
+        <source
+          media="(width < 48rem)"
+          srcset="/images/studio-small.png"
+          width="1260"
+          height="1821"
+        />
+        <img
+          src="/images/studio.png"
+          width="2560"
+          height="1614"
+          alt="Picture of the studio: a shipping label being designed, with templates on the left and settings for the selected barcode on the right."
+        />
+      </picture>
+    </figure>
+
+    <ul class="home-facts">
+      <li>
+        <h2>Five formats</h2>
+        <p>Code 128, Code 39, EAN-13, UPC-A and QR Code, alone or on a label.</p>
+        <a href="/formats">Compare formats</a>
+      </li>
+      <li>
+        <h2>Private</h2>
+        <p>There’s no account, and what you design stays in your browser.</p>
+        <a href="/docs#privacy">How privacy works</a>
+      </li>
+      <li>
+        <h2>Open source</h2>
+        <p>Run it yourself, change it or host your own copy.</p>
+        <a href="/docs#install">Install Striotype</a>
+      </li>
+    </ul>
+  </div>
+</Site>

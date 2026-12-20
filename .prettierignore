@@ -1,0 +1,11 @@
+dist/
+.astro/
+pnpm-lock.yaml
+playwright-report/
+test-results/
+
+# Maintained by hand or verbatim legal text
+CLAUDE.md
+LICENSE
+public/licences.txt
+src/lib/barcode/font-data/

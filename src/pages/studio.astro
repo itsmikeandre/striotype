@@ -1,0 +1,21 @@
+---
+import Studio from '../components/editor/Studio';
+import Site from '../layouts/Site.astro';
+---
+
+<Site
+  title="Studio | Striotype"
+  description="Design barcodes, QR codes and shipping labels, then print them or download SVG and PNG. Everything happens in your browser."
+  wide
+>
+  <h1 class="sr-only">Barcode and label studio</h1>
+  <noscript>
+    <p class="noscript-note">
+      Striotype draws barcodes in your browser, so it needs JavaScript. Turn it on for this page and
+      reload.
+    </p>
+  </noscript>
+  <div class="bg-surface">
+    <Studio client:load />
+  </div>
+</Site>

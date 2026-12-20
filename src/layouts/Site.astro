@@ -1,0 +1,93 @@
+---
+import '../styles/global.css';
+import fontUrl from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import Logo from '../components/site/Logo.astro';
+import { ISSUES, REPOSITORY, repositoryFile, ROUTES } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The studio uses the full width of the screen, with a one-line footer. */
+  wide?: boolean;
+}
+
+const { title, description, wide = false } = Astro.props;
+const path = Astro.url.pathname.replace(/(.)\/$/, '$1');
+// Share previews need a full address, which only the person hosting the site knows.
+const { site } = Astro;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Striotype" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {site && (
+      <>
+        <link rel="canonical" href={new URL(path, site)} />
+        <meta property="og:url" content={new URL(path, site)} />
+        <meta property="og:image" content={new URL('/social.png', site)} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" as="font" type="font/woff2" href={fontUrl} crossorigin />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">
+      Skip to content
+    </a>
+    <header class="site-header" data-wide={wide || undefined}>
+      <a href="/" class="site-logo">
+        <Logo height={24} />
+      </a>
+      <nav aria-label="Main" class="site-nav">
+        {ROUTES.map(({ href, label }) => (
+          <a href={href} aria-current={path === href ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
+      <a href={REPOSITORY} class="site-source">
+        GitHub
+      </a>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {wide ? (
+      <footer class="slim-footer">
+        <p>Your data stays in this browser. Nothing is uploaded or saved.</p>
+        <a href={ISSUES}>Report an issue</a>
+      </footer>
+    ) : (
+      <footer class="site-footer">
+        <div class="wrap">
+          <p>
+            Free, open-source software by{' '}
+            <a href="https://github.com/itsmikeandre">Michael André</a>, under the{' '}
+            <a href={repositoryFile('LICENSE')}>MIT licence</a>.
+          </p>
+          <nav aria-label="Project">
+            <a href={REPOSITORY}>Source code</a>
+            <a href={ISSUES}>Issues</a>
+            <a href={repositoryFile('CONTRIBUTING.md')}>Contributing</a>
+            <a href={repositoryFile('SECURITY.md')}>Security</a>
+            <a href="/licences.txt">Third-party licences</a>
+          </nav>
+        </div>
+      </footer>
+    )}
+  </body>
+</html>
