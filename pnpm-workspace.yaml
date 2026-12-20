@@ -2,3 +2,10 @@
 allowBuilds:
   esbuild: true
   sharp: false
+
+# css-what before 8.1.0 has three security advisories (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff,
+# GHSA-4x64-245j-54h4) with no fixed 7.x release. svgo 4.1 and css-select 6, used by Astro, still
+# ask for 7.x. Version 8 only became ESM-only, and both load it as ESM, so this is safe.
+# Remove it once svgo accepts css-what 8.1 or newer.
+overrides:
+  'css-what@<8.1.0': ^8.1.0
