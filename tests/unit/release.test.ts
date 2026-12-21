@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseChangelog, parseInline } from '../../src/lib/release/changelog';
-import { versionLabel } from '../../src/lib/release/version';
+import { releaseStatus, versionLabel } from '../../src/lib/release/version';
 
 describe('changelog', () => {
   it('reads releases, dates, groups and link references', () => {
@@ -87,5 +87,54 @@ describe('version label', () => {
     expect(versionLabel({ version: '0.1.0', commit: null, status: 'preview' })).toBe(
       '0.1.0 preview',
     );
+  });
+});
+
+describe('release status', () => {
+  const released = (unreleased: string) =>
+    [
+      '# Changelog',
+      '',
+      '## [Unreleased]',
+      '',
+      unreleased,
+      '',
+      '## [0.1.0] - 2026-12-21',
+      '',
+      '- The first release.',
+      '',
+      '[unreleased]: https://example.com/compare',
+      '[0.1.0]: https://example.com/v0.1.0',
+    ].join('\n');
+  const clean = released('');
+  const pending = released('### Fixed\n\n- Something.');
+
+  it('is a release when CI builds the matching tag', () => {
+    expect(releaseStatus({ version: '0.1.0', tag: 'v0.1.0', changelog: pending })).toBe('release');
+    expect(releaseStatus({ version: '0.1.0', tag: 'v0.0.9', changelog: clean })).toBe('preview');
+  });
+
+  it('is a release when RELEASE names the version and nothing is unreleased', () => {
+    expect(releaseStatus({ version: '0.1.0', release: '0.1.0', changelog: clean })).toBe('release');
+    expect(releaseStatus({ version: '0.1.0', release: 'v0.1.0', changelog: clean })).toBe(
+      'release',
+    );
+  });
+
+  it('goes back to a preview once changes wait under Unreleased', () => {
+    expect(releaseStatus({ version: '0.1.0', release: '0.1.0', changelog: pending })).toBe(
+      'preview',
+    );
+  });
+
+  it('is a preview when RELEASE is missing or names another version', () => {
+    expect(releaseStatus({ version: '0.1.0', changelog: clean })).toBe('preview');
+    expect(releaseStatus({ version: '0.1.0', release: '', changelog: clean })).toBe('preview');
+    expect(releaseStatus({ version: '0.2.0', release: '0.1.0', changelog: clean })).toBe('preview');
+  });
+
+  it('is a preview when the version has no dated changelog section', () => {
+    expect(releaseStatus({ version: '0.2.0', release: '0.2.0', changelog: clean })).toBe('preview');
+    expect(releaseStatus({ version: '0.1.0', release: '0.1.0', changelog: '' })).toBe('preview');
   });
 });

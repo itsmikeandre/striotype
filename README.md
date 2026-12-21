@@ -209,7 +209,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture details, test requiremen
 
 Versions follow [Semantic Versioning](https://semver.org/), and release notes follow [Keep a Changelog](https://keepachangelog.com/). The application version is defined in [package.json](package.json); the website footer and build metadata derive their version from it.
 
-Follow [CHANGELOG.md](CHANGELOG.md) and [GitHub releases](https://github.com/itsmikeandre/striotype/releases) for the latest changes. Builds not produced from a matching release tag identify themselves as previews.
+Follow [CHANGELOG.md](CHANGELOG.md) and [GitHub releases](https://github.com/itsmikeandre/striotype/releases) for the latest changes. Builds not produced from a matching release tag identify themselves as previews. A host that builds a branch can set `RELEASE` to the released version; those builds count as a release only while nothing is listed under `[Unreleased]` in the changelog.
 
 ## Roadmap
 

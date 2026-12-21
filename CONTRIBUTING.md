@@ -76,4 +76,4 @@ Only the maintainer releases, after every check passes. Versions follow [Semanti
 3. Run `pnpm check:release` and the full checks.
 4. Commit, then create the tag `vX.Y.Z` and a GitHub release with the same notes. CI checks that the tag, version and changelog agree.
 
-Builds that aren't of a release tag show their version as a preview, with the commit they were built from.
+Builds that aren't of a release tag show their version as a preview, with the commit they were built from. A host that builds a branch, such as Cloudflare, can set the build variable `RELEASE` to the released version (`0.1.0`). Its builds count as a release only while CHANGELOG.md has a dated section for that version and nothing under `[Unreleased]`; list new changes there and builds become previews again.

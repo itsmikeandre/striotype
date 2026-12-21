@@ -3,8 +3,10 @@
  * to browsers except through the pages and /version.json it produces.
  */
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { env } from 'node:process';
 import pkg from '../../../package.json' with { type: 'json' };
+import { parseChangelog } from './changelog';
 
 export type BuildStatus = 'release' | 'preview';
 
@@ -12,11 +14,46 @@ export interface BuildInfo {
   version: string;
   /** Seven-character commit, or null when the build can't tell. */
   commit: string | null;
-  /**
-   * A release only when the build is of the tag that matches the version, as CI reports it. Every
-   * other build, including local ones, is a preview.
-   */
+  /** A release or a preview, as `releaseStatus` decides. */
   status: BuildStatus;
+}
+
+export interface ReleaseFacts {
+  version: string;
+  /** The tag CI is building, if it is building one. */
+  tag?: string | undefined;
+  /** The RELEASE build variable, for hosts that build a branch rather than a tag. */
+  release?: string | undefined;
+  /** The repository's CHANGELOG.md. */
+  changelog: string;
+}
+
+/**
+ * A build is a release when either:
+ *
+ * - CI is building the tag that matches the version, such as v0.1.0; or
+ * - the RELEASE build variable names the version (0.1.0 or v0.1.0), the changelog has a dated
+ *   section for it, and nothing is waiting under Unreleased.
+ *
+ * The last condition keeps the label honest: once changes are merged and listed under Unreleased,
+ * builds go back to being previews, even though RELEASE is still set, until the next release.
+ * Every other build, including local ones, is a preview.
+ */
+export function releaseStatus({ version, tag, release, changelog }: ReleaseFacts): BuildStatus {
+  if (tag === `v${version}`) return 'release';
+  if (release?.replace(/^v/, '') !== version) return 'preview';
+  const { releases } = parseChangelog(changelog);
+  const unreleased = releases.find(({ name }) => name === 'Unreleased');
+  const dated = releases.some(({ name, date }) => name === version && Boolean(date));
+  return dated && (unreleased?.blocks.length ?? 0) === 0 ? 'release' : 'preview';
+}
+
+function changelog(): string {
+  try {
+    return readFileSync('CHANGELOG.md', 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 const COMMIT = /^[0-9a-f]{7,40}$/;
@@ -43,7 +80,7 @@ export function buildInfo(): BuildInfo {
   return {
     version,
     commit: commit(),
-    status: tag === `v${version}` ? 'release' : 'preview',
+    status: releaseStatus({ version, tag, release: env.RELEASE?.trim(), changelog: changelog() }),
   };
 }
 
