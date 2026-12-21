@@ -150,7 +150,9 @@ test('describes the build without anything about its visitors', async ({ request
     'status',
     'version',
   ]);
-  expect(info.status).toBe('preview');
+  // A build of the tag that matches the version is a release; every other build is a preview.
+  const tag = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : undefined;
+  expect(info.status).toBe(tag === `v${String(info.version)}` ? 'release' : 'preview');
 });
 
 test('every page blocks data connections', async ({ request }) => {
