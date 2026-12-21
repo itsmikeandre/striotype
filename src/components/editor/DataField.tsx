@@ -39,7 +39,7 @@ export function DataField({ document, result, onChange }: Props) {
       <label htmlFor="barcode-data" className="field-label">
         Barcode data
       </label>
-      {format.kind === 'matrix' ? (
+      {format.data.type === 'text' ? (
         <textarea
           {...shared}
           rows={3}

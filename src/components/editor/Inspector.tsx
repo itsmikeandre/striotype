@@ -1,6 +1,12 @@
 import { useId, type Dispatch, type ReactNode } from 'react';
 import type { TextFont } from '../../lib/barcode/fonts';
-import { FORMATS, roundTo, SYMBOLOGIES, type Range } from '../../lib/barcode/formats';
+import {
+  FORMAT_GROUPS,
+  FORMATS,
+  roundTo,
+  SYMBOLOGIES,
+  type Range,
+} from '../../lib/barcode/formats';
 import { renderBarcode } from '../../lib/barcode/render';
 import type { Symbology } from '../../lib/barcode/types';
 import { isValidHexColour } from '../../lib/barcode/validate';
@@ -21,6 +27,7 @@ import { NumberField } from '../ui/NumberField';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Switch } from '../ui/Switch';
 import { BarcodeSettings } from './BarcodeSettings';
+import { DataBuilder } from './DataBuilder';
 import { DataField } from './DataField';
 import { FontField } from './FontField';
 import { artworkOf, type EditorAction, type EditorState } from './state';
@@ -170,6 +177,7 @@ function ElementSettings({
       {content.kind === 'shape' && <ShapeFields content={content} onChange={setContent} />}
       {content.kind === 'image' && (
         <div className="settings-group">
+          <h2 className="settings-title">Picture</h2>
           <NumberField
             label="Width"
             unit="mm"
@@ -185,6 +193,7 @@ function ElementSettings({
       )}
       {state.design.elements.length > 1 && (
         <div className="settings-group">
+          <h2 className="settings-title">Position</h2>
           <div className="grid grid-cols-2 gap-3">
             <NumberField
               label="From left"
@@ -257,6 +266,7 @@ function BarcodeFields({
   return (
     <>
       <div className="settings-group">
+        <h2 className="settings-title">Barcode</h2>
         <SelectField
           label="Format"
           value={document.symbology}
@@ -267,10 +277,16 @@ function BarcodeFields({
             );
           }}
         >
-          {SYMBOLOGIES.map((symbology) => (
-            <option key={symbology} value={symbology}>
-              {FORMATS[symbology].name}
-            </option>
+          {FORMAT_GROUPS.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {SYMBOLOGIES.filter((symbology) => FORMATS[symbology].group === group.id).map(
+                (symbology) => (
+                  <option key={symbology} value={symbology}>
+                    {FORMATS[symbology].name}
+                  </option>
+                ),
+              )}
+            </optgroup>
           ))}
         </SelectField>
         <DataField
@@ -278,6 +294,13 @@ function BarcodeFields({
           result={result}
           onChange={(data) => {
             onChange({ kind: 'barcode', document: { ...document, data } }, 'data');
+          }}
+        />
+        <DataBuilder
+          key={document.symbology}
+          document={document}
+          onUse={(data) => {
+            onChange({ kind: 'barcode', document: { ...document, data } }, 'build');
           }}
         />
       </div>
@@ -311,6 +334,7 @@ function TextFields({
   const error = result.ok || colour ? undefined : result.error;
   return (
     <div className="settings-group">
+      <h2 className="settings-title">Text</h2>
       <div>
         <label htmlFor="text-content" className="field-label">
           Text
@@ -394,6 +418,7 @@ function ShapeFields({
   };
   return (
     <div className="settings-group">
+      <h2 className="settings-title">Shape</h2>
       <div className="grid grid-cols-2 gap-3">
         <NumberField
           label={line ? 'Length' : 'Width'}

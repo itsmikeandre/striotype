@@ -1,0 +1,50 @@
+---
+import Changelog from '../components/site/ChangelogBlocks.astro';
+import Site from '../layouts/Site.astro';
+import { parseChangelog } from '../lib/release/changelog';
+import { buildInfo, versionLabel } from '../lib/release/version';
+import { repositoryFile } from '../lib/site';
+import source from '../../CHANGELOG.md?raw';
+
+const { intro, releases } = parseChangelog(source);
+const build = buildInfo();
+const formatDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-ZA', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+---
+
+<Site title="Changelog | Striotype" description="What has changed in each version of Striotype.">
+  <div class="wrap page-head">
+    <h1>Changelog</h1>
+    <Changelog blocks={intro} />
+    <p class="text-muted">
+      You’re using Striotype {versionLabel(build)}.
+      {build.status === 'preview' &&
+        ' This is a preview build: changes listed as unreleased are included, and the version number isn’t a published release.'}
+    </p>
+  </div>
+  {releases.map((release) => (
+    <section class="wrap release" aria-labelledby={`release-${release.name}`}>
+      <header class="release-head">
+        <h2 id={`release-${release.name}`}>
+          {release.name === 'Unreleased' ? 'Unreleased' : `Version ${release.name}`}
+        </h2>
+        {release.date && <time datetime={release.date}>{formatDate(release.date)}</time>}
+        {release.href && release.name !== 'Unreleased' && (
+          <a href={release.href}>Release notes and source</a>
+        )}
+      </header>
+      <Changelog blocks={release.blocks} />
+    </section>
+  ))}
+  <div class="wrap section">
+    <p class="measure text-muted">
+      This page is built from <a href={repositoryFile('CHANGELOG.md')}>CHANGELOG.md</a> in the
+      repository.
+    </p>
+  </div>
+</Site>

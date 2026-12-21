@@ -1,58 +1,231 @@
 ---
-import HeroMark from '../components/site/HeroMark.astro';
+import BarcodeArtwork from '../components/site/BarcodeArtwork.astro';
 import Site from '../layouts/Site.astro';
+import { SUPPORTED } from '../lib/barcode/coverage';
+import { FORMATS } from '../lib/barcode/formats';
+import type { Symbology } from '../lib/barcode/types';
+import { TEMPLATES } from '../lib/design/templates';
+
+/** A spread of real symbols for the moving strip, each drawn by the studio's renderer. */
+const STRIP: Symbology[] = [
+  'ean13',
+  'qrcode',
+  'code128',
+  'gs1-datamatrix',
+  'itf14',
+  'pdf417',
+  'aztec',
+  'upca',
+  'databar-expanded-stacked',
+  'micro-qr',
+  'isbn',
+  'datamatrix',
+];
+
+/** Rows from the example spreadsheet in the docs. The numbers are made up. */
+const ROWS = [
+  { code: '9520001000010', product: 'Rooibos tea' },
+  { code: '9520001000027', product: 'Maize meal' },
+  { code: '9520001000034', product: 'Fine salt' },
+  { code: '9520001000041', product: 'Apricot jam' },
+];
+
+/** The three parts of the GS1 example, in order. */
+const ELEMENTS = [
+  { ai: '01', value: '09521234543213', meaning: 'Product (GTIN)' },
+  { ai: '17', value: '261231', meaning: 'Expiry 31 Dec 2026' },
+  { ai: '10', value: 'LOT42', meaning: 'Batch' },
+];
+
+const LABELS = ['shipping-label', 'product-label', 'asset-tag'].map((id) => {
+  const template = TEMPLATES.find((candidate) => candidate.id === id);
+  if (!template) throw new Error(`The ${id} template is missing.`);
+  const design = template.create();
+  return { id, name: template.name, width: design.width, height: design.height };
+});
 ---
 
 <Site
-  title="Striotype: open-source barcode and label studio"
-  description="Design barcodes, QR codes and shipping labels in your browser, then print them or download SVG and PNG. Free, open source and private."
+  title="Striotype: barcode and label design and printing studio"
+  description="Design, check and batch-print barcodes, QR codes and labels in your browser. Free and open source."
 >
-  <div class="wrap home">
-    <section class="home-intro">
-      <HeroMark />
-      <h1>Barcodes, drawn to the millimetre</h1>
-      <p class="lead">
-        A free, open-source studio for barcodes, QR codes and shipping labels. Start from a
-        template, then print or download.
-      </p>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-scene" aria-hidden="true">
+      <canvas></canvas>
+    </div>
+    <div class="wrap hero-content">
+      <h1 id="hero-title">
+        <span>Design it once.</span> <span>Print it exactly.</span>
+      </h1>
+      <p class="hero-lead">A free studio for barcodes, QR codes and labels.</p>
+      <div class="hero-actions">
+        <a href="/studio" class="button button-primary button-large">
+          Open the studio
+        </a>
+        <a href="/formats" class="button button-large button-quiet">
+          See the formats
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" aria-labelledby="formats-title">
+    <div class="wrap chapter-text chapter-centred">
+      <h2 id="formats-title">{SUPPORTED.length} formats.</h2>
+      <p>From shop shelves to shipping cartons.</p>
+    </div>
+    <div class="strip">
+      <ul class="strip-track">
+        {STRIP.map((symbology) => (
+          <li>
+            <BarcodeArtwork symbology={symbology} />
+            <span class="strip-name">{FORMATS[symbology].name}</span>
+          </li>
+        ))}
+        {STRIP.map((symbology) => (
+          <li aria-hidden="true">
+            <BarcodeArtwork symbology={symbology} />
+            <span class="strip-name">{FORMATS[symbology].name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <p class="wrap chapter-link">
+      <a href="/formats" class="text-link">
+        Browse every format
+      </a>
+    </p>
+  </section>
+
+  <section class="chapter" aria-labelledby="data-title">
+    <div class="wrap chapter-inner">
+      <div class="chapter-text">
+        <h2 id="data-title">Data that means something.</h2>
+        <p>Product numbers, use-by dates and batches, each checked as you type.</p>
+      </div>
+      <div class="stage gs1" data-scrub>
+        <ol class="gs1-parts">
+          {ELEMENTS.map(({ ai, value, meaning }, index) => (
+            <li style={`--i: ${String(index)}`}>
+              <code>
+                <span class="gs1-ai">({ai})</span>
+                {value}
+              </code>
+              <span class="gs1-meaning">{meaning}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="gs1-art">
+          <BarcodeArtwork symbology="gs1-datamatrix" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" aria-labelledby="labels-title">
+    <div class="wrap chapter-text chapter-centred">
+      <h2 id="labels-title">Labels, ready to go.</h2>
+      <p>Start from a shipping, product or asset label, then make it yours.</p>
+    </div>
+    <ul class="wrap fan" data-scrub>
+      {LABELS.map(({ id, name, width, height }, index) => (
+        <li style={`--i: ${String(index - 1)}`}>
+          <img
+            src={`/images/templates/${id}.svg`}
+            width={width * 4}
+            height={height * 4}
+            alt={`The ${name.toLowerCase()} template, ${String(width)} × ${String(height)} mm`}
+          />
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="chapter" aria-labelledby="batch-title">
+    <div class="wrap chapter-inner chapter-reverse">
+      <div class="chapter-text">
+        <h2 id="batch-title">Your spreadsheet, as labels.</h2>
+        <p>Match columns to fields, check every row, then print them all.</p>
+      </div>
+      <div class="stage rows" data-scrub>
+        <table class="rows-table">
+          <thead>
+            <tr>
+              <th scope="col">Barcode</th>
+              <th scope="col">Product</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map(({ code, product }, index) => (
+              <tr style={`--i: ${String(index)}`}>
+                <td>{code}</td>
+                <td>{product}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul class="rows-labels" aria-label="The labels these rows make">
+          {ROWS.map(({ code, product }, index) => (
+            <li style={`--i: ${String(index)}`}>
+              <span>{product}</span>
+              <BarcodeArtwork symbology="ean13" data={code} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter chapter-last" aria-labelledby="start-title">
+    <div class="wrap chapter-text chapter-centred">
+      <h2 id="start-title">Make your first label.</h2>
+      <p>Open the studio and start with a template.</p>
       <a href="/studio" class="button button-primary button-large">
         Open the studio
       </a>
-    </section>
-
-    <figure class="picture-frame">
-      <picture>
-        <source
-          media="(width < 48rem)"
-          srcset="/images/studio-small.png"
-          width="1260"
-          height="1821"
-        />
-        <img
-          src="/images/studio.png"
-          width="2560"
-          height="1614"
-          alt="Picture of the studio: a shipping label being designed, with templates on the left and settings for the selected barcode on the right."
-        />
-      </picture>
-    </figure>
-
-    <ul class="home-facts">
-      <li>
-        <h2>Five formats</h2>
-        <p>Code 128, Code 39, EAN-13, UPC-A and QR Code, alone or on a label.</p>
-        <a href="/formats">Compare formats</a>
-      </li>
-      <li>
-        <h2>Private</h2>
-        <p>There’s no account, and what you design stays in your browser.</p>
-        <a href="/docs#privacy">How privacy works</a>
-      </li>
-      <li>
-        <h2>Open source</h2>
-        <p>Run it yourself, change it or host your own copy.</p>
-        <a href="/docs#install">Install Striotype</a>
-      </li>
-    </ul>
-  </div>
+    </div>
+  </section>
 </Site>
+
+<script>
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Scroll-linked moments: each [data-scrub] element gets --p, from 0 as it enters the screen to 1
+  // once it is well in view, so scrolling back and forth plays the drawing back and forth.
+  const scrubbed = [...document.querySelectorAll<HTMLElement>('[data-scrub]')];
+  const measure = () => {
+    const height = window.innerHeight;
+    for (const element of scrubbed) {
+      const { top } = element.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (height - top) / (height * 0.6)));
+      element.style.setProperty('--p', p.toFixed(3));
+    }
+  };
+  if (still) {
+    for (const element of scrubbed) element.style.setProperty('--p', '1');
+  } else {
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        measure();
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    measure();
+  }
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.hero-scene canvas');
+  // Only where WebGL 2 works; otherwise the soft gradient behind the canvas stays on its own.
+  const supported = Boolean(document.createElement('canvas').getContext('webgl2'));
+  if (canvas && supported) {
+    void import('../components/site/hero-scene').then(({ startHeroScene }) => {
+      const stop = startHeroScene(canvas, still);
+      canvas.parentElement?.setAttribute('data-ready', '');
+      window.addEventListener('pagehide', stop, { once: true });
+    });
+  }
+</script>

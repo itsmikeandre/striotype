@@ -1,96 +1,315 @@
 ---
 import BarcodeArtwork from '../components/site/BarcodeArtwork.astro';
 import Site from '../layouts/Site.astro';
-import { FORMATS, SYMBOLOGIES } from '../lib/barcode/formats';
+import { STATUS_LABELS, SUPPORTED, UNAVAILABLE } from '../lib/barcode/coverage';
+import { FORMAT_GROUPS, FORMATS, SYMBOLOGIES } from '../lib/barcode/formats';
 import { FORMAT_GUIDE } from '../lib/format-guide';
 import { repositoryFile } from '../lib/site';
+
+const groups = FORMAT_GROUPS.map((group) => ({
+  ...group,
+  symbologies: SYMBOLOGIES.filter((symbology) => FORMATS[symbology].group === group.id),
+})).filter(({ symbologies }) => symbologies.length > 0);
+const searchText = (symbology: (typeof SYMBOLOGIES)[number]) => {
+  const { name, aliases, purpose, standard } = FORMATS[symbology];
+  return [name, ...aliases, purpose, standard, ...FORMAT_GUIDE[symbology].uses]
+    .join(' ')
+    .toLowerCase();
+};
+// Every format in page order, so a details panel can step to its neighbours.
+const order = groups.flatMap(({ symbologies }) => symbologies);
 ---
 
 <Site
   title="Barcode formats | Striotype"
-  description="What Code 128, Code 39, EAN-13, UPC-A and QR Code are for, what each one accepts and how to choose."
+  description={`The ${String(SUPPORTED.length)} barcode and 2D code formats Striotype makes, what each one accepts, and what isn’t supported yet.`}
 >
   <div class="wrap page-head">
-    <h1>Choose a barcode format</h1>
-    <p class="lead">
-      Start with what you’re labelling. If someone else will scan it, such as a shop or a carrier,
-      ask which format they need.
+    <h1>Barcode formats</h1>
+    <p class="lead measure">
+      {SUPPORTED.length} formats, each drawn to its standard. Choose one to see what it holds and
+      how it’s sized.
     </p>
-    <dl class="chooser">
-      {SYMBOLOGIES.map((symbology) => (
-        <div>
-          <dt>{FORMAT_GUIDE[symbology].choose}</dt>
-          <dd>
-            <a href={`#${symbology}`}>{FORMATS[symbology].name}</a>
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div class="format-tools">
+      <div class="format-filter">
+        <label for="format-filter" class="sr-only">
+          Find a format
+        </label>
+        <input
+          id="format-filter"
+          type="search"
+          class="field-input"
+          placeholder="Find a format: GTIN, pallet, ISBN…"
+          autocomplete="off"
+          aria-describedby="format-count"
+        />
+      </div>
+      <div class="format-chips" role="group" aria-label="Show a group">
+        <button type="button" aria-pressed="true" data-group="">
+          All
+        </button>
+        {groups.map(({ id, label }) => (
+          <button type="button" aria-pressed="false" data-group={id}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p id="format-count" class="field-hint" aria-live="polite"></p>
+    </div>
   </div>
 
-  {SYMBOLOGIES.map((symbology) => {
-    const { name, accepts, example, moduleWidthMm, barHeightMm, quietZone } = FORMATS[symbology];
+  {groups.map(({ id, label, symbologies }) => (
+    <section class="wrap format-group" data-group={id} aria-labelledby={`group-${id}-name`}>
+      <h2 id={`group-${id}-name`}>{label}</h2>
+      <ul class="format-grid">
+        {symbologies.map((symbology) => (
+          <li data-search={searchText(symbology)}>
+            <a href={`#${symbology}`} class="format-card" aria-haspopup="dialog">
+              <span class="format-card-art">
+                <BarcodeArtwork symbology={symbology} />
+              </span>
+              <span class="format-card-text">
+                <h3>{FORMATS[symbology].name}</h3>
+                <span>{FORMAT_GUIDE[symbology].uses.slice(0, 2).join(', ')}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <p class="wrap format-empty" hidden>
+    No format matches that. Try a use, such as “carton”, or show all groups.
+  </p>
+
+  {order.map((symbology, index) => {
+    const format = FORMATS[symbology];
+    const { name, accepts, example, moduleWidthMm, barHeightMm, quietZone, kind, standard } =
+      format;
     const { summary, uses, notes } = FORMAT_GUIDE[symbology];
-    const matrix = FORMATS[symbology].kind === 'matrix';
+    const linear = kind === 'linear';
+    const square = kind === 'matrix';
+    const previous = order[index - 1];
+    const next = order[index + 1];
     return (
-      <section class="wrap guide" id={symbology} aria-labelledby={`${symbology}-name`}>
-        <div class="guide-text">
-          <h2 id={`${symbology}-name`}>{name}</h2>
-          <p class="lead">{summary}</p>
-          <ul class="notes">
-            {notes.map((note) => (
-              <li>{note}</li>
-            ))}
-          </ul>
-          <a href={`/studio#${symbology}`} class="button">
-            Open {name} in the studio
-          </a>
-        </div>
-        <div class="guide-spec">
-          <div class="guide-art">
+      <dialog class="format-detail" id={symbology} aria-labelledby={`${symbology}-name`} autofocus>
+        <div class="format-detail-body">
+          <div class="format-detail-art">
             <BarcodeArtwork symbology={symbology} />
           </div>
-          <dl class="facts">
-            <div>
-              <dt>Used for</dt>
-              <dd>{uses.join(', ')}</dd>
+          <div class="format-detail-text">
+            <div class="format-detail-head">
+              <p class="format-detail-group">
+                {FORMAT_GROUPS.find(({ id }) => id === format.group)?.label}
+              </p>
+              <h2 id={`${symbology}-name`}>{name}</h2>
+              <span class="status" data-status="supported">
+                {STATUS_LABELS.supported}
+              </span>
             </div>
-            <div>
-              <dt>Accepts</dt>
-              <dd>{accepts}</dd>
-            </div>
-            <div>
-              <dt>Example</dt>
-              <dd class="font-mono">{example}</dd>
-            </div>
-            <div>
-              <dt>{matrix ? 'Square size' : 'Narrowest bar'}</dt>
-              <dd>{`${moduleWidthMm.min} to ${moduleWidthMm.max} mm`}</dd>
-            </div>
-            {!matrix && (
+            <p>{summary}</p>
+            <dl class="facts">
               <div>
-                <dt>Bar height</dt>
-                <dd>{`${barHeightMm.min} to ${barHeightMm.max} mm`}</dd>
+                <dt>Used for</dt>
+                <dd>{uses.join(', ')}</dd>
               </div>
-            )}
-            <div>
-              <dt>{matrix ? 'Quiet zone' : 'Quiet zones'}</dt>
-              <dd>
-                {matrix
-                  ? `${quietZone.left} squares wide on every side`
-                  : `${quietZone.left} narrow bars wide on the left, ${quietZone.right} on the right`}
-              </dd>
+              <div>
+                <dt>Accepts</dt>
+                <dd>{accepts}</dd>
+              </div>
+              <div>
+                <dt>Example</dt>
+                <dd class="font-mono">{example}</dd>
+              </div>
+              <div>
+                <dt>{linear ? 'Narrowest bar' : 'Module size'}</dt>
+                <dd>{`${moduleWidthMm.min} to ${moduleWidthMm.max} mm`}</dd>
+              </div>
+              {linear && (
+                <div>
+                  <dt>Bar height</dt>
+                  <dd>{`${barHeightMm.min} to ${barHeightMm.max} mm`}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Quiet zone</dt>
+                <dd>
+                  {square
+                    ? `${quietZone.left} modules on every side`
+                    : quietZone.left === 0
+                      ? 'Inside the bearer bars'
+                      : `${quietZone.left} modules on the left, ${quietZone.right} on the right`}
+                </dd>
+              </div>
+              <div>
+                <dt>Standard</dt>
+                <dd>{standard}</dd>
+              </div>
+            </dl>
+            <ul class="notes">
+              {notes.map((note) => (
+                <li>{note}</li>
+              ))}
+            </ul>
+            <div class="format-detail-actions">
+              <a href={`/studio#${symbology}`} class="button button-primary">
+                Open {name} in the studio
+              </a>
             </div>
-          </dl>
+          </div>
+          <nav class="format-detail-nav" aria-label="Other formats">
+            {previous ? (
+              <a href={`#${previous}`} data-step>
+                ← {FORMATS[previous].name}
+              </a>
+            ) : (
+              <span />
+            )}
+            <button type="button" class="format-close" data-close>
+              Close
+            </button>
+            {next ? (
+              <a href={`#${next}`} data-step>
+                {FORMATS[next].name} →
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
         </div>
-      </section>
+      </dialog>
     );
   })}
 
-  <div class="wrap section">
+  <section class="wrap section" id="not-supported" aria-labelledby="not-supported-name">
+    <h2 id="not-supported-name">Not supported yet</h2>
     <p class="measure text-muted">
-      Some of these limits are Striotype’s own, set to keep barcodes usable.{' '}
-      <a href={repositoryFile('docs/barcode-rules.md')}>Barcode rules</a> says which, with sources.
+      Known formats Striotype doesn’t make. A format is added only when it can be drawn exactly and
+      tested against an independent decoder or official examples.
     </p>
-  </div>
+    <ul class="unsupported">
+      {UNAVAILABLE.map(({ name, status, family, reason }) => (
+        <li>
+          <div class="unsupported-head">
+            <h3>{name}</h3>
+            <span class="status" data-status={status}>
+              {STATUS_LABELS[status]}
+            </span>
+          </div>
+          <p class="text-muted">{family}</p>
+          <p>{reason}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="measure text-muted">
+      <a href={repositoryFile('docs/barcode-rules.md')}>Barcode rules</a> explains Striotype’s own
+      size limits, with sources, and{' '}
+      <a href={repositoryFile('docs/barcode-coverage.md')}>barcode coverage</a> lists how each
+      format is tested.
+    </p>
+  </section>
 </Site>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('#format-filter');
+  const count = document.querySelector('#format-count');
+  const empty = document.querySelector<HTMLElement>('.format-empty');
+  const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('.format-group'));
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.format-chips button'));
+  let group = '';
+
+  // Search and group chips work together: a card shows when it matches both.
+  const filter = () => {
+    const words = (input?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const section of sections) {
+      const inGroup = group === '' || section.dataset.group === group;
+      let visible = 0;
+      for (const entry of section.querySelectorAll<HTMLElement>('[data-search]')) {
+        const match = inGroup && words.every((word) => entry.dataset.search?.includes(word));
+        entry.hidden = !match;
+        if (match) visible += 1;
+      }
+      section.hidden = visible === 0;
+      shown += visible;
+    }
+    if (empty) empty.hidden = shown > 0;
+    if (count) {
+      count.textContent =
+        words.length === 0 && group === ''
+          ? ''
+          : `${String(shown)} of ${String(entries.length)} formats shown.`;
+    }
+  };
+  input?.addEventListener('input', filter);
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      group = chip.dataset.group ?? '';
+      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
+      filter();
+    });
+  }
+
+  // Details: each format's panel has its own address, /formats#ean13, so it can be linked and
+  // the back button closes it. Only format names from this page are ever opened.
+  const dialogs = new Map(
+    Array.from(document.querySelectorAll<HTMLDialogElement>('dialog.format-detail')).map(
+      (dialog) => [dialog.id, dialog],
+    ),
+  );
+  let openedHere = false;
+
+  const sync = () => {
+    const wanted = dialogs.get(decodeURIComponent(location.hash.slice(1)));
+    for (const dialog of dialogs.values()) {
+      if (dialog !== wanted && dialog.open) dialog.close();
+    }
+    if (wanted && !wanted.open) {
+      wanted.showModal();
+      // Always start at the top of the panel, with the symbol and its name in view.
+      requestAnimationFrame(() => {
+        wanted.scrollTop = 0;
+      });
+    }
+  };
+
+  const leave = () => {
+    if (openedHere) {
+      openedHere = false;
+      history.back();
+    } else {
+      history.replaceState(null, '', location.pathname + location.search);
+      sync();
+    }
+  };
+
+  for (const card of document.querySelectorAll<HTMLAnchorElement>('.format-card')) {
+    card.addEventListener('click', () => {
+      openedHere = true;
+    });
+  }
+  for (const dialog of dialogs.values()) {
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      leave();
+    });
+    // A click on the dimmed backdrop, outside the panel, closes it.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) leave();
+    });
+    dialog.querySelector('[data-close]')?.addEventListener('click', leave);
+    // Stepping to a neighbour replaces this entry, so one Back still leaves the panel.
+    for (const step of dialog.querySelectorAll<HTMLAnchorElement>('[data-step]')) {
+      step.addEventListener('click', (event) => {
+        event.preventDefault();
+        history.replaceState(null, '', step.hash);
+        sync();
+        dialogs.get(step.hash.slice(1))?.focus();
+      });
+    }
+  }
+  window.addEventListener('hashchange', sync);
+  sync();
+</script>

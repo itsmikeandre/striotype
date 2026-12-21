@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Tag builds also check that the tag matches the version and a dated changelog entry.
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -27,6 +29,7 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:release
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm check

@@ -19,7 +19,11 @@ async function addFixture(name: string): Promise<string> {
 }
 
 /** Formats that can show readable text. */
-const WITH_TEXT = SYMBOLOGIES.filter((symbology) => FORMATS[symbology].kind === 'linear');
+const WITH_TEXT = SYMBOLOGIES.filter((symbology) => FORMATS[symbology].text !== 'none');
+
+/** Formats that scanners report in another form, such as UPC-E expanded to UPC-A. Their exact
+ * readings are checked in formats.test.ts. */
+const READ_DIFFERENTLY = new Set(['upce', 'isbn', 'issn', 'ismn']);
 
 const problem = (result: ReturnType<typeof draw>) => (result.ok ? null : result.error.code);
 
@@ -37,7 +41,8 @@ describe('built-in fonts', () => {
     if (font !== 'ocr-b') expect(result.value.svg).not.toBe(standard.value.svg);
 
     const [read] = await decodePng(rasteriseSvg(result.value.svg).png);
-    expect(read?.text.replace(/^0(?=\d{12}$)/, '')).toBe(result.value.encodedValue);
+    if (READ_DIFFERENTLY.has(symbology)) expect(read?.text).toMatch(/^\d{13}$/);
+    else expect(read?.text.replace(/^0(?=\d{12}$)/, '')).toBe(result.value.encodedValue);
   });
 
   it.each(BUILT_IN_FONTS.map(({ id }) => id))('%s has every printable character', (font) => {

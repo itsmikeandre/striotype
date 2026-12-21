@@ -1,5 +1,46 @@
-/** Barcode formats supported by this release. */
-export type Symbology = 'code128' | 'code39' | 'ean13' | 'upca' | 'qrcode';
+/**
+ * Formats with readable text that the user can size. Ids are permanent: saved designs and links
+ * such as /studio#gs1-128 use them.
+ */
+export type TextSymbology =
+  | 'code128'
+  | 'code39-extended'
+  | 'code93'
+  | 'codabar'
+  | 'itf'
+  | 'itf14'
+  | 'telepen'
+  | 'gs1-128'
+  | 'databar-omni'
+  | 'databar-limited';
+
+/** QR Code and the GS1 forms of it, which share its error correction levels. */
+export type QrSymbology = 'qrcode' | 'gs1-qr' | 'gs1-digital-link-qr';
+
+/** Formats with no settings beyond size and colour. Retail text is fixed by the standard. */
+export type PlainSymbology =
+  | 'ean13'
+  | 'ean8'
+  | 'upca'
+  | 'upce'
+  | 'isbn'
+  | 'issn'
+  | 'ismn'
+  | 'databar-expanded'
+  | 'databar-stacked'
+  | 'databar-stacked-omni'
+  | 'databar-expanded-stacked'
+  | 'micro-qr'
+  | 'datamatrix'
+  | 'datamatrix-rectangular'
+  | 'gs1-datamatrix'
+  | 'gs1-digital-link-datamatrix'
+  | 'aztec'
+  | 'pdf417'
+  | 'micro-pdf417';
+
+/** Every format Striotype can produce. */
+export type Symbology = 'code39' | TextSymbology | QrSymbology | PlainSymbology;
 
 /** How much of a QR code can be damaged and still be read, from about 7% (L) to 30% (H). */
 export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
@@ -36,8 +77,8 @@ interface DocumentBase {
   appearance: BarcodeAppearance;
 }
 
-export interface Code128Document extends DocumentBase {
-  symbology: 'code128';
+export interface TextDocument extends DocumentBase {
+  symbology: TextSymbology;
   textSize: TextSize;
 }
 
@@ -48,23 +89,18 @@ export interface Code39Document extends DocumentBase {
   checkCharacter: boolean;
 }
 
-/** Text size is fixed by the symbol design, so there is no setting for it. */
-export interface Ean13Document extends DocumentBase {
-  symbology: 'ean13';
-}
-
-export interface UpcADocument extends DocumentBase {
-  symbology: 'upca';
-}
-
 /** Has no readable text, so `showText` and `font` are ignored. */
 export interface QrDocument extends DocumentBase {
-  symbology: 'qrcode';
+  symbology: QrSymbology;
   errorCorrection: ErrorCorrection;
 }
 
-export type BarcodeDocument =
-  Code128Document | Code39Document | Ean13Document | UpcADocument | QrDocument;
+/** Text size, where there is text, is fixed by the symbol design, so there is no setting for it. */
+export interface PlainDocument extends DocumentBase {
+  symbology: PlainSymbology;
+}
+
+export type BarcodeDocument = TextDocument | Code39Document | QrDocument | PlainDocument;
 
 export type IssueField =
   | 'data'
@@ -148,7 +184,7 @@ export interface BarcodeLayout {
   symbol: { x: number; y: number; width: number; height: number };
   /** Required clear space around the symbol. Excludes extra padding. */
   quietZone: QuietZone;
-  /** Empty for QR codes. */
+  /** Bars drawn as lines by the encoder. Empty for matrix and stacked symbols, which use `path`. */
   bars: readonly Bar[];
   /** The whole symbol as SVG path data, to be filled with the even-odd rule. */
   path: string;

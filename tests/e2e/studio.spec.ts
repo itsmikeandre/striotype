@@ -188,7 +188,10 @@ test('adds every kind of item', async ({ page }) => {
   const before = await items(page).count();
   for (const name of ['Heading', 'Rectangle', 'Ellipse', 'Line', /^EAN-13/, /^QR Code/]) {
     await tool(page, 'Add').click();
-    await page.getByRole('region', { name: 'Add' }).getByRole('button', { name }).click();
+    await page
+      .getByRole('region', { name: 'Add' })
+      .getByRole('button', { name, exact: typeof name === 'string' })
+      .click();
   }
   await expect(items(page)).toHaveCount(before + 6);
   await expect(canvas(page).locator('.item[aria-pressed=true]')).toHaveAccessibleName(/^QR Code/);
@@ -521,6 +524,99 @@ test.describe('printing', () => {
   });
 });
 
+test.describe('batch printing', () => {
+  test.use({ deviceScaleFactor: 2 });
+  const dialog = (page: Page) => page.getByRole('dialog', { name: 'Batch print' });
+  const pages = (page: Page) => page.locator('.batch-print img');
+
+  async function openBatch(page: Page) {
+    await openMenu(page, 'Print');
+    await page.getByRole('button', { name: 'Batch print…' }).click();
+    await expect(dialog(page)).toBeVisible();
+  }
+
+  test('prints copies of a design on A4 sheets, at true size', async ({ page }) => {
+    await openTemplate(page, /^Asset tag/);
+    await openBatch(page);
+    await dialog(page).getByRole('textbox', { name: 'Number of copies' }).fill('50');
+    // 50 × 25 mm labels: 3 across and 10 down inside 10 mm margins with 2 mm spacing.
+    await expect(
+      dialog(page).getByText('3 × 10 = 30 labels of 50 × 25 mm on each page.'),
+    ).toBeVisible();
+    await expect(dialog(page).getByText('50 labels on 2 pages')).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Print all' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-printed', 'true');
+    await expect(pages(page)).toHaveCount(2);
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(sheet(page)).toBeHidden();
+    await expect(dialog(page)).toBeHidden();
+    const box = await pages(page).first().boundingBox();
+    expect((box?.width ?? 0) / PX_PER_MM).toBeCloseTo(210, 0);
+    expect((box?.height ?? 0) / PX_PER_MM).toBeCloseTo(297, 0);
+  });
+
+  test('prints one label for each row of a CSV file, after checking every row', async ({
+    page,
+    context,
+  }) => {
+    const requests: string[] = [];
+    context.on('request', (request) => {
+      if (/^https?:/.test(request.url())) requests.push(request.url() + (request.postData() ?? ''));
+    });
+    await openBatch(page);
+    await dialog(page).locator('label').filter({ hasText: 'Data from a table' }).click();
+    await dialog(page)
+      .getByLabel('Choose a CSV file')
+      .setInputFiles({
+        name: 'stock.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('\uFEFFBarcode;Qty\r\n007-PRIV;2\r\nBAD-é;1\r\n"=1+1";1\r\n'),
+      });
+    await expect(
+      dialog(page).getByText('3 rows and 2 columns: Barcode (A), Qty (B).'),
+    ).toBeVisible();
+    await expect(dialog(page).getByRole('combobox', { name: 'Values separated by' })).toHaveValue(
+      ';',
+    );
+    await expect(dialog(page).getByRole('combobox', { name: 'Code 128' })).toHaveValue('0');
+    await expect(dialog(page).getByRole('combobox', { name: 'Quantity' })).toHaveValue('1');
+
+    await dialog(page).getByRole('button', { name: 'Check 3 rows' }).click();
+    await expect(dialog(page).getByText('2 of 3 rows can print, making 3 labels.')).toBeVisible();
+    await expect(dialog(page).locator('.batch-list li')).toHaveText([/^Row 2 .*é/]);
+    await expect(
+      dialog(page).getByText('Fix the rows listed, or choose to leave them out.'),
+    ).toBeVisible();
+    await expect(dialog(page).getByRole('button', { name: 'Print all' })).toBeHidden();
+
+    await dialog(page)
+      .getByLabel(/Leave out the 1 row listed above/)
+      .check();
+    await expect(dialog(page).getByText('3 labels on 1 page')).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Print all' }).click();
+    await expect(pages(page)).toHaveCount(1);
+
+    // The printed page holds the rows' own values, exactly as written, in order.
+    await page.emulateMedia({ media: 'print' });
+    const read = await decodePng(await pages(page).first().screenshot());
+    expect(read.map(({ text }) => text)).toEqual(['007-PRIV', '007-PRIV', '=1+1']);
+    expect(requests.filter((request) => request.includes('007-PRIV'))).toEqual([]);
+    expect(page.url()).not.toContain('007-PRIV');
+  });
+
+  test('refuses a label too large for A4 instead of shrinking it', async ({ page }) => {
+    await openTemplate(page, /^Shipping label/);
+    await openBatch(page);
+    await dialog(page).getByRole('textbox', { name: 'Left margin' }).fill('100');
+    await dialog(page).getByRole('textbox', { name: 'Right margin' }).fill('20');
+    await expect(dialog(page).getByText(/doesn’t fit on A4 inside these margins/)).toBeVisible();
+    await expect(dialog(page).getByRole('button', { name: 'Print all' })).toBeHidden();
+    await dialog(page).locator('label').filter({ hasText: 'Label roll' }).click();
+    await expect(dialog(page).getByText('24 labels on 24 pages')).toBeVisible();
+  });
+});
+
 test('keeps everything on the device', async ({ page, context }) => {
   const secret = 'PRIVATE-7431';
   const requests: string[] = [];
@@ -565,6 +661,15 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   },
   'the download menu': (page) => openMenu(page, 'Download'),
   'the print menu': (page) => openMenu(page, 'Print'),
+  'the batch print dialog': async (page) => {
+    await openMenu(page, 'Print');
+    await page.getByRole('button', { name: 'Batch print…' }).click();
+    await page.locator('label').filter({ hasText: 'Data from a table' }).click();
+    await page.getByRole('button', { name: 'Paste data instead' }).click();
+    await page.getByLabel(/^Paste rows/).fill('Barcode,Qty\nA-1,2\nB-é,1');
+    await page.getByRole('button', { name: 'Check 2 rows' }).click();
+    await expect(page.getByText('1 of 2 rows can print, making 2 labels.')).toBeVisible();
+  },
   'text settings': async (page) => {
     await openTemplate(page, /^Product label/);
     await item(page, /^Text: Product name/).click();
@@ -608,3 +713,15 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     }
   });
 }
+
+test('fits the studio to a desktop screen, with nothing to scroll below the footer', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones scroll the studio one panel at a time.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/studio');
+  await expect(page.getByRole('textbox', { name: 'Barcode data' })).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBe(900);
+});

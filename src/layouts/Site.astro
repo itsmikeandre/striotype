@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
-import fontUrl from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import fontUrl from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
 import Logo from '../components/site/Logo.astro';
+import { buildInfo, versionLabel } from '../lib/release/version';
 import { ISSUES, REPOSITORY, repositoryFile, ROUTES } from '../lib/site';
 
 interface Props {
@@ -15,6 +16,7 @@ const { title, description, wide = false } = Astro.props;
 const path = Astro.url.pathname.replace(/(.)\/$/, '$1');
 // Share previews need a full address, which only the person hosting the site knows.
 const { site } = Astro;
+const version = versionLabel(buildInfo());
 ---
 
 <!doctype html>
@@ -48,9 +50,9 @@ const { site } = Astro;
     <a href="#main" class="skip-link">
       Skip to content
     </a>
-    <header class="site-header" data-wide={wide || undefined}>
-      <a href="/" class="site-logo">
-        <Logo height={24} />
+    <header class="site-header" data-autohide={wide ? undefined : true}>
+      <a href="/" class="site-logo" aria-label="Striotype home">
+        <Logo height={22} />
       </a>
       <nav aria-label="Main" class="site-nav">
         {ROUTES.map(({ href, label }) => (
@@ -69,25 +71,62 @@ const { site } = Astro;
     {wide ? (
       <footer class="slim-footer">
         <p>Your data stays in this browser. Nothing is uploaded or saved.</p>
-        <a href={ISSUES}>Report an issue</a>
+        <span class="slim-links">
+          <a href="/changelog">Version {version}</a>
+          <a href={ISSUES}>Report an issue</a>
+        </span>
       </footer>
     ) : (
       <footer class="site-footer">
         <div class="wrap">
-          <p>
+          <nav aria-label="Project">
+            <a href={REPOSITORY}>Source code</a>
+            <a href="/changelog">Version {version}</a>
+            <a href="/licences.txt">Third-party licences</a>
+          </nav>
+          <p class="site-credit">
             Free, open-source software by{' '}
             <a href="https://github.com/itsmikeandre">Michael André</a>, under the{' '}
             <a href={repositoryFile('LICENSE')}>MIT licence</a>.
           </p>
-          <nav aria-label="Project">
-            <a href={REPOSITORY}>Source code</a>
-            <a href={ISSUES}>Issues</a>
-            <a href={repositoryFile('CONTRIBUTING.md')}>Contributing</a>
-            <a href={repositoryFile('SECURITY.md')}>Security</a>
-            <a href="/licences.txt">Third-party licences</a>
-          </nav>
         </div>
       </footer>
     )}
   </body>
 </html>
+
+<script>
+  // The header slides away while you scroll down the page and comes back as soon as you scroll
+  // up, or when anything in it takes keyboard focus. It stays put in the studio.
+  const header = document.querySelector<HTMLElement>('.site-header[data-autohide]');
+  if (header) {
+    const root = document.documentElement;
+    let last = window.scrollY;
+    let queued = false;
+    const show = (visible: boolean) => {
+      if (visible) delete root.dataset.headerHidden;
+      else root.dataset.headerHidden = '';
+    };
+    const update = () => {
+      queued = false;
+      const y = window.scrollY;
+      const delta = y - last;
+      if (y < header.offsetHeight * 2) show(true);
+      else if (delta > 6 && !header.contains(document.activeElement)) show(false);
+      else if (delta < -6) show(true);
+      if (Math.abs(delta) > 6) last = y;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(update);
+      },
+      { passive: true },
+    );
+    header.addEventListener('focusin', () => {
+      show(true);
+    });
+  }
+</script>

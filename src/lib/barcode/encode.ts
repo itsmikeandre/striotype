@@ -1,13 +1,6 @@
-import {
-  code128,
-  code39,
-  drawingSVG,
-  ean13,
-  qrcode,
-  upca,
-  type DrawingContext,
-  type RenderOptions,
-} from '@bwip-js/generic';
+import * as bwip from '@bwip-js/generic';
+import type { DrawingContext, RenderOptions } from '@bwip-js/generic';
+import { FORMATS, type EncoderId } from './formats';
 import type { Bar, TextSize, ValidatedBarcode } from './types';
 
 /**
@@ -25,10 +18,50 @@ const ENCODER_UNITS_PER_MM = 72 / 25.4;
 /** Glyph cell size, in modules. */
 const TEXT_SIZES: Readonly<Record<TextSize, number>> = { small: 8, standard: 10, large: 13 };
 
+type Encoder = (options: RenderOptions, drawing: DrawingContext<EncodedSymbol>) => EncodedSymbol;
+
+/** Only the encoders in the registry are reachable, by name, so data never chooses one. */
+const ENCODERS: Readonly<Record<EncoderId, Encoder>> = {
+  code128: bwip.code128,
+  code39: bwip.code39,
+  code39ext: bwip.code39ext,
+  code93ext: bwip.code93ext,
+  rationalizedCodabar: bwip.rationalizedCodabar,
+  interleaved2of5: bwip.interleaved2of5,
+  itf14: bwip.itf14,
+  telepen: bwip.telepen,
+  ean13: bwip.ean13,
+  ean8: bwip.ean8,
+  upca: bwip.upca,
+  upce: bwip.upce,
+  isbn: bwip.isbn,
+  issn: bwip.issn,
+  ismn: bwip.ismn,
+  gs1_128: bwip.gs1_128,
+  databaromni: bwip.databaromni,
+  databarstacked: bwip.databarstacked,
+  databarstackedomni: bwip.databarstackedomni,
+  databarlimited: bwip.databarlimited,
+  databarexpanded: bwip.databarexpanded,
+  databarexpandedstacked: bwip.databarexpandedstacked,
+  qrcode: bwip.qrcode,
+  microqrcode: bwip.microqrcode,
+  datamatrix: bwip.datamatrix,
+  datamatrixrectangular: bwip.datamatrixrectangular,
+  azteccode: bwip.azteccode,
+  pdf417: bwip.pdf417,
+  micropdf417: bwip.micropdf417,
+  gs1datamatrix: bwip.gs1datamatrix,
+  gs1qrcode: bwip.gs1qrcode,
+  gs1dlqrcode: bwip.gs1dlqrcode,
+  gs1dldatamatrix: bwip.gs1dldatamatrix,
+};
+
 /** Geometry exactly as the encoder placed it, in modules, before any margin is added. */
 export interface EncodedSymbol {
+  /** Bars the encoder drew as lines. */
   bars: Bar[];
-  /** The squares of a matrix symbol, as closed outlines. Empty for linear symbols. */
+  /** Filled outlines: matrix squares, stacked rows and bearer bars. */
   outlines: { x: number; y: number }[][];
   /** Full extent, including human-readable text that overhangs the bars. */
   width: number;
@@ -37,45 +70,54 @@ export interface EncodedSymbol {
   text: { paths: string[]; scale: number };
 }
 
-/** Runs the encoder. Throws if it rejects the data. */
+/**
+ * Runs the encoder with a fixed set of options for each format. Throws if it rejects the data.
+ * The text passed is the validated value, so a check digit Striotype added is part of it.
+ */
 export function encodeSymbol({ document, encodedValue }: ValidatedBarcode): EncodedSymbol {
+  const format = FORMATS[document.symbology];
   const { moduleWidthMm, barHeightMm } = document.size;
-  const options: RenderOptions = {
-    bcid: document.symbology,
-    text: document.data,
+  const showText = format.text !== 'none' && document.appearance.showText;
+  const options: RenderOptions & Record<string, unknown> = {
+    bcid: format.encoder,
+    text: encodedValue,
     scale: UNITS,
-    height: barHeightMm / moduleWidthMm / ENCODER_UNITS_PER_MM,
-    includetext: document.appearance.showText,
+    includetext: showText,
     textfont: document.appearance.font,
   };
 
-  switch (document.symbology) {
-    case 'code128':
-      return code128({ ...options, textsize: TEXT_SIZES[document.textSize] }, capture());
-    case 'code39':
-      return code39(
-        {
-          ...options,
-          textsize: TEXT_SIZES[document.textSize],
-          includecheck: document.checkCharacter,
-          includecheckintext: document.checkCharacter,
-        },
-        capture(),
-      );
-    case 'ean13':
-      return ean13({ ...options, text: encodedValue }, capture());
-    case 'upca':
-      return upca({ ...options, text: encodedValue }, capture());
-    case 'qrcode': {
-      const matrix: RenderOptions & { eclevel: string } = {
-        bcid: 'qrcode',
-        text: document.data,
-        scale: UNITS,
-        eclevel: document.errorCorrection,
-      };
-      return qrcode(matrix, capture(MATRIX_UNITS));
-    }
+  if (format.kind === 'linear') {
+    options.height = barHeightMm / moduleWidthMm / ENCODER_UNITS_PER_MM;
   }
+  if ('textSize' in document) options.textsize = TEXT_SIZES[document.textSize];
+  if ('errorCorrection' in document) options.eclevel = document.errorCorrection;
+
+  switch (document.symbology) {
+    case 'code39':
+      // The check character is drawn by the encoder, so it gets the data without it.
+      options.text = document.data;
+      options.includecheck = document.checkCharacter;
+      options.includecheckintext = document.checkCharacter;
+      break;
+    case 'code93':
+      // Code 93's two check characters are part of the symbology, not an option.
+      options.includecheck = true;
+      break;
+    case 'isbn':
+      options.isbntextfont = document.appearance.font;
+      break;
+    case 'issn':
+      options.issntextfont = document.appearance.font;
+      break;
+    case 'ismn':
+      options.ismntextfont = document.appearance.font;
+      break;
+    default:
+      break;
+  }
+
+  const units = format.kind === 'matrix' ? MATRIX_UNITS : UNITS;
+  return ENCODERS[format.encoder](options, capture(units));
 }
 
 /**
@@ -83,7 +125,7 @@ export function encodeSymbol({ document, encodedValue }: ValidatedBarcode): Enco
  * context, which measures it and converts it to outlines.
  */
 function capture(units = UNITS): DrawingContext<EncodedSymbol> {
-  const lettering = drawingSVG();
+  const lettering = bwip.drawingSVG();
   const bars: Bar[] = [];
   const outlines: EncodedSymbol['outlines'] = [];
   let width = 0;

@@ -9,7 +9,7 @@ interface Props {
   min: number;
   max: number;
   step: number;
-  hint?: string;
+  hint?: string | undefined;
   error?: string | undefined;
   onChange: (value: number) => void;
 }

@@ -29,6 +29,25 @@ A **module** is the width of the narrowest bar, also called the X-dimension. Mos
 
 \* A Striotype limit, chosen to keep barcodes usable and browsers responsive. It is not part of the symbology's standard.
 
+### Other formats
+
+Every format's characters, length, quiet zone, module range, bar height range and defaults are in [`formats.ts`](../src/lib/barcode/formats.ts) and shown on the `/formats` page, which is built from it. [Barcode coverage](barcode-coverage.md) lists the encoder, standard and test status of each. Points that differ from the formats above:
+
+- **Stacked formats** (PDF417, MicroPDF417, DataBar Stacked, Stacked Omnidirectional and Expanded Stacked) have row heights fixed by their standard, so only the module size can be changed.
+- **GS1 DataBar** formats have a minimum height in modules from ISO/IEC 24724; the bar height control won't go below it.
+- **ITF-14** always has bearer bars. Its quiet zones are inside the bearer frame.
+- **2D formats other than QR Code** accept printable ASCII and line breaks only.
+
+### GS1 data
+
+GS1-128, GS1 DataMatrix, GS1 QR Code and GS1 DataBar Expanded take an element string with each Application Identifier in brackets, such as `(01)09521234543213(10)LOT42`. Striotype knows a fixed list of common AIs (in [`gs1.ts`](../src/lib/barcode/gs1.ts)) and refuses others. For each, it checks the length, numeric or GS1 character set 82 content, check digits for GTINs and SSCCs, and YYMMDD dates, where a day of `00` means the end of the month. It also refuses repeated AIs, (01) together with (02), and (02) without (37).
+
+GS1 Digital Link data must be an `http` or `https` address whose path holds `/01/` and a 14-digit GTIN with a valid check digit, optionally followed by `/22/`, `/10/` and `/21/` in that order.
+
+## Batch data
+
+Batch printing reads CSV and pasted tables as text: values keep their leading zeros, spaces and case, and nothing is evaluated. Each row is checked with the same rules as a single barcode. A row whose barcode would no longer fit on the label is refused, because labels are never clipped or scaled. Rows with problems block printing until they are fixed or explicitly left out.
+
 ## What is never changed
 
 - **Data.** It is not trimmed, re-cased or shortened. A correction is only ever a button the user can choose.
@@ -76,7 +95,7 @@ These thresholds are Striotype's own, loosely based on the contrast grades used 
 
 ## What has and has not been tested
 
-Automated tests decode exported SVG and PNG files with ZXing-C++, which shares no code with the encoder. They cover every format, every size preset, every template and awkward data.
+Automated tests decode exported SVG and PNG files with ZXing-C++, which shares no code with the encoder. They cover every enabled format, every size preset, every template, awkward data and printed batch pages.
 
 Barcodes have **not** yet been printed and scanned as part of the project's testing. Striotype does not verify barcodes to ISO/IEC 15416 or certify GS1 compliance. Print a sample on the real material and scan it with the real equipment before a production run.
 

@@ -19,6 +19,15 @@ export const createId = () => `item-${String(nextId++)}`;
 
 const INK = '#000000';
 
+// Left edges that centre each barcode on its page, measured from the rendered artwork.
+const ITF14_X = 9;
+const PALLET_X = 6;
+const PRICE_X = 4.75;
+const BIN_X = 42.5;
+const CARD_X = 58.5;
+const CARD_Y = 6;
+const WIFI_X = 15.5;
+
 export function createText(text: string, options: Partial<TextContent> = {}): TextContent {
   return {
     kind: 'text',
@@ -292,6 +301,175 @@ export const TEMPLATES: readonly Template[] = [
         ],
         [5.25, 17, barcode('qrcode', 'https://example.com', 1.5, 0)],
         [5, 67, createText('example.com', { fontSize: 14, align: 'centre', width: 50 })],
+      ),
+  },
+  {
+    id: 'carton-label',
+    name: 'Carton label',
+    description: '100 × 70 mm, ITF-14',
+    create: () =>
+      page(
+        'Carton label',
+        100,
+        70,
+        [5, 4, createText('Product name', { font: 'geist-bold', fontSize: 14, width: 60 })],
+        [5, 12, createText('Contents', { fontSize: 8, width: 40 })],
+        [5, 15.5, createText('12 × 500 g', { font: 'geist-bold', fontSize: 12, width: 40 })],
+        [60, 12, createText('Batch', { fontSize: 8, width: 35 })],
+        [60, 15.5, createText('LOT42', { font: 'geist-bold', fontSize: 12, width: 35 })],
+        [0, 24, createShape('line', { width: 100, height: 0.5 })],
+        [ITF14_X, 29, barcode('itf14', '09521234543213', 0.5, 25)],
+      ),
+  },
+  {
+    id: 'pallet-label',
+    name: 'Pallet label',
+    description: '100 × 150 mm, SSCC',
+    create: () =>
+      page(
+        'Pallet label',
+        100,
+        150,
+        [6, 6, createText('Your company', { font: 'geist-bold', fontSize: 14, width: 88 })],
+        [6, 13, createText('1 Sender Street, Your Town, 0000', { fontSize: 9, width: 88 })],
+        [0, 20, createShape('line', { width: 100, height: 0.75 })],
+        [6, 24, createText('SSCC', { fontSize: 9, width: 40 })],
+        [
+          6,
+          28,
+          createText('0 9521234 500000001 8', { font: 'geist-bold', fontSize: 14, width: 88 }),
+        ],
+        [6, 37, createText('Contains', { fontSize: 9, width: 40 })],
+        [6, 41, createText('24 cartons', { font: 'geist-bold', fontSize: 14, width: 40 })],
+        [54, 37, createText('Item GTIN', { fontSize: 9, width: 40 })],
+        [54, 41, createText('09521234543213', { font: 'geist-mono', fontSize: 11, width: 40 })],
+        [0, 50, createShape('line', { width: 100, height: 0.75 })],
+        [PALLET_X, 55, barcode('gs1-128', '(02)09521234543213(37)24', 0.5, 32)],
+        [PALLET_X, 100, barcode('gs1-128', '(00)095212345000000018', 0.5, 32)],
+      ),
+  },
+  {
+    id: 'food-label',
+    name: 'Food label',
+    description: '60 × 40 mm, best-before and batch',
+    create: () =>
+      page(
+        'Food label',
+        60,
+        40,
+        [4, 4, createText('Product name', { font: 'geist-bold', fontSize: 11, width: 52 })],
+        [4, 11, createText('Best before', { fontSize: 7, width: 28 })],
+        [4, 14, createText('31 Dec 2026', { font: 'geist-bold', fontSize: 9, width: 28 })],
+        [4, 21, createText('Batch', { fontSize: 7, width: 28 })],
+        [4, 24, createText('LOT42', { font: 'geist-bold', fontSize: 9, width: 28 })],
+        [4, 32, createText('Keep refrigerated', { fontSize: 7, width: 28 })],
+        [43, 11, barcode('gs1-datamatrix', '(01)09521234543213(17)261231(10)LOT42', 0.625, 0)],
+      ),
+  },
+  {
+    id: 'price-tag',
+    name: 'Price tag',
+    description: '40 × 60 mm swing tag',
+    create: () =>
+      page(
+        'Price tag',
+        40,
+        60,
+        [17, 3, createShape('ellipse', { width: 6, height: 6, strokeWidth: 0.5 })],
+        [
+          3,
+          11,
+          createText('Product name', {
+            font: 'geist-bold',
+            fontSize: 9,
+            align: 'centre',
+            width: 34,
+          }),
+        ],
+        [3, 15.5, createText('Size M', { fontSize: 7, align: 'centre', width: 34 })],
+        [
+          3,
+          19.5,
+          createText('R 0.00', { font: 'geist-bold', fontSize: 20, align: 'centre', width: 34 }),
+        ],
+        [PRICE_X, 31, barcode('ean8', '95012346', 0.375, 21)],
+      ),
+  },
+  {
+    id: 'bin-label',
+    name: 'Bin label',
+    description: '75 × 25 mm',
+    create: () =>
+      page(
+        'Bin label',
+        75,
+        25,
+        [3, 4, createText('B-04-2', { font: 'geist-bold', fontSize: 24, width: 38 })],
+        [3, 16, createText('Bay 04, level 2', { fontSize: 7, width: 38 })],
+        [BIN_X, 3, barcode('code128', 'B-04-2', 0.25, 15)],
+      ),
+  },
+  {
+    id: 'business-card',
+    name: 'Business card',
+    description: '90 × 55 mm, contact QR code',
+    create: () =>
+      page(
+        'Business card',
+        90,
+        55,
+        [6, 6, createText('Your name', { font: 'geist-bold', fontSize: 14, width: 50 })],
+        [6, 13, createText('Job title', { fontSize: 9, width: 50 })],
+        [6, 30, createText('Your company', { font: 'geist-bold', fontSize: 9, width: 50 })],
+        [
+          6,
+          35,
+          createText('+27 00 000 0000\nname@example.com\nexample.com', { fontSize: 8, width: 50 }),
+        ],
+        [
+          CARD_X,
+          CARD_Y,
+          barcode(
+            'qrcode',
+            [
+              'BEGIN:VCARD',
+              'VERSION:3.0',
+              'N:name;Your;;;',
+              'FN:Your name',
+              'ORG:Your company',
+              'TEL;TYPE=CELL:+27000000000',
+              'EMAIL:name@example.com',
+              'END:VCARD',
+            ].join('\r\n'),
+            0.5,
+            0,
+          ),
+        ],
+      ),
+  },
+  {
+    id: 'wifi-sign',
+    name: 'Wi-Fi sign',
+    description: 'A6, 105 × 148 mm',
+    create: () =>
+      page(
+        'Wi-Fi sign',
+        105,
+        148,
+        [
+          5,
+          10,
+          createText('Free Wi-Fi', {
+            font: 'geist-bold',
+            fontSize: 30,
+            align: 'centre',
+            width: 95,
+          }),
+        ],
+        [5, 24, createText('Scan to join', { fontSize: 12, align: 'centre', width: 95 })],
+        [WIFI_X, 34, barcode('qrcode', 'WIFI:T:WPA;S:Guest;P:change-me;;', 2, 0)],
+        [5, 114, createText('Network: Guest', { fontSize: 11, align: 'centre', width: 95 })],
+        [5, 121, createText('Password: change-me', { fontSize: 11, align: 'centre', width: 95 })],
       ),
   },
 ];

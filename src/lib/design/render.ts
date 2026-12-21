@@ -109,6 +109,20 @@ export function composeSvg(design: Design, grid?: PixelGrid): string {
   ].join('\n');
 }
 
+/**
+ * A design's artwork without its outer SVG element, in millimetres, for placing on a sheet of
+ * labels. Call it only for a design that `renderDesign` accepts.
+ */
+export function designBody(design: Design): string {
+  return [
+    `<path fill="${design.background}" d="M0 0h${num(design.width)}v${num(design.height)}H0z"/>`,
+    ...design.elements.map(({ content, x, y, rotation }) => {
+      const artwork = renderContent(content);
+      return artwork.ok ? place(artwork.value, x, y, rotation) : '';
+    }),
+  ].join('\n');
+}
+
 /** One element's artwork as a standalone SVG, for the canvas. */
 export function elementSvg(artwork: Artwork, rotation: Rotation): string {
   const { width, height } = rotatedSize(artwork, rotation);

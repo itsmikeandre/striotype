@@ -1,5 +1,5 @@
 import type { TextFont } from '../../lib/barcode/fonts';
-import { EXTRA_PADDING, FORMATS } from '../../lib/barcode/formats';
+import { EXTRA_PADDING, FORMATS, minimumBarHeight } from '../../lib/barcode/formats';
 import type {
   BarcodeAppearance,
   BarcodeDocument,
@@ -62,6 +62,8 @@ export function BarcodeSettings({
   const { size, appearance } = document;
   const { nominal, moduleWidthMm: widths, barHeightMm: heights } = format;
   const matrix = format.kind === 'matrix';
+  const linear = format.kind === 'linear';
+  const lowestHeight = minimumBarHeight(document.symbology, size.moduleWidthMm);
   const setSize = (next: Partial<BarcodeSize>) => {
     onChange({ ...document, size: { ...size, ...next } }, 'size');
   };
@@ -77,8 +79,10 @@ export function BarcodeSettings({
   return (
     <>
       <div className="settings-group">
+        <h2 className="settings-title">Size</h2>
         <SegmentedControl
           legend="Size"
+          hideLegend
           options={format.presets.map(({ id, label, description }) => ({
             value: id,
             label,
@@ -122,22 +126,27 @@ export function BarcodeSettings({
             }}
           />
         )}
-        {!matrix && (
+        {linear && (
           <RangeField
             key={`${format.id}-height`}
             label="Bar height"
             unit="mm"
             value={size.barHeightMm}
-            min={heights.min}
+            min={Math.ceil(lowestHeight * 10) / 10}
             max={heights.max}
             step={nominal ? 0.05 : 0.5}
+            hint={
+              format.minBarHeightModules > 0
+                ? `At least ${String(format.minBarHeightModules)} modules, ${lowestHeight.toFixed(2)} mm at this size`
+                : undefined
+            }
             error={errorFor('barHeight')}
             onChange={(barHeightMm) => {
               setSize({ barHeightMm });
             }}
           />
         )}
-        {document.symbology === 'qrcode' && (
+        {'errorCorrection' in document && (
           <SegmentedControl
             legend="Error correction"
             options={CORRECTION}
@@ -150,6 +159,7 @@ export function BarcodeSettings({
       </div>
 
       <div className="settings-group">
+        <h2 className="settings-title">Colour</h2>
         <div className="grid grid-cols-2 gap-3">
           <ColourField
             label={matrix ? 'Squares' : 'Bars'}
@@ -191,8 +201,9 @@ export function BarcodeSettings({
         </fieldset>
       </div>
 
-      {!matrix && (
+      {format.text !== 'none' && (
         <div className="settings-group">
+          <h2 className="settings-title">Text</h2>
           <Switch
             label="Readable text"
             hint="Prints the data under the bars for people to read."
@@ -277,10 +288,10 @@ export function BarcodeSettings({
       </div>
 
       <div className="settings-note">
-        {nominal && (
+        {(nominal !== null || format.group === 'gs1' || format.group === 'databar') && (
           <p>
-            Striotype draws the number you enter. Product numbers for retail are issued by GS1, and
-            a valid check digit doesn&rsquo;t mean a number is yours to use.
+            Striotype draws the number you enter. GTINs and SSCCs are issued through GS1, and a
+            valid check digit doesn&rsquo;t mean a number is yours to use.
           </p>
         )}
         <p>
