@@ -71,7 +71,10 @@ describe('changelog', () => {
   it('reads the repository changelog', () => {
     const { releases } = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'));
     expect(releases[0]?.name).toBe('Unreleased');
-    expect(releases[0]?.blocks.length).toBeGreaterThan(0);
+    // Every release has notes; Unreleased may be empty right after one.
+    const published = releases.slice(1);
+    expect(published.length).toBeGreaterThan(0);
+    for (const release of published) expect(release.blocks.length).toBeGreaterThan(0);
   });
 });
 

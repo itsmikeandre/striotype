@@ -4,7 +4,9 @@ Notable changes to Striotype. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
-The first release, 0.1.0, is in preparation.
+## [0.1.0] - 2026-12-21
+
+The first release.
 
 ### Added
 
@@ -13,7 +15,6 @@ The first release, 0.1.0, is in preparation.
 - Code 128, Code 39, EAN-13, UPC-A and QR Code barcodes, measured in millimetres.
 - A design canvas for barcodes, text, shapes and pictures, with snapping, layers, undo and full keyboard control.
 - Sixteen templates, including carton labels with ITF-14, pallet labels with an SSCC on GS1-128, food labels with best-before and batch in GS1 DataMatrix, price tags, bin labels, business cards with a contact QR code and a Wi-Fi sign. Their example numbers are placeholders.
-- Templates for shipping, address, fragile, product and shelf labels, asset tags and scan-to-visit labels.
 - Validation for characters, length and check digits, with corrections offered but never applied automatically.
 - Size presets, bar size or magnification, bar height, colours, readable text, error correction, extra padding and transparent backgrounds.
 - A choice of fonts, including your own TTF or OTF file, which never leaves the browser.
@@ -48,4 +49,5 @@ The first release, 0.1.0, is in preparation.
 - Clearer studio settings: each group is a titled card, with labels and hints set apart.
 - Format selection in the studio is grouped and searchable.
 
-[unreleased]: https://github.com/itsmikeandre/striotype/commits/main
+[unreleased]: https://github.com/itsmikeandre/striotype/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/itsmikeandre/striotype/releases/tag/v0.1.0
