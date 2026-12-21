@@ -1,3 +1,4 @@
+/// <reference types="astro/client" />
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { PAGES } from '../lib/site';
 
