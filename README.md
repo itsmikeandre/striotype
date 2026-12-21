@@ -16,7 +16,7 @@
     <a href="#contributing">Contribute</a>
   </p>
 
-  <p><sub>MIT licensed · Browser-based · v0.1.0 in development · <a href="https://striotype.com">striotype.com</a></sub></p>
+  <p><sub>MIT licensed · Browser-based · v0.1.0 · <a href="https://striotype.com">striotype.com</a></sub></p>
 </div>
 
 ![Striotype's design studio with a shipping label on the canvas, templates on the left and barcode settings on the right](public/images/studio.png)

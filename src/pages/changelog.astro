@@ -6,7 +6,9 @@ import { buildInfo, versionLabel } from '../lib/release/version';
 import { repositoryFile } from '../lib/site';
 import source from '../../CHANGELOG.md?raw';
 
-const { intro, releases } = parseChangelog(source);
+const { intro, releases: all } = parseChangelog(source);
+// Right after a release the Unreleased section is empty, and there's nothing to show for it.
+const releases = all.filter(({ name, blocks }) => name !== 'Unreleased' || blocks.length > 0);
 const build = buildInfo();
 const formatDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-ZA', {
