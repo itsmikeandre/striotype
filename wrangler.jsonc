@@ -9,4 +9,7 @@
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
   },
+  // Pull-request builds deploy with `wrangler preview`, which needs this block. Empty means
+  // previews take their settings, including the assets above, from the rest of this file.
+  "previews": {},
 }

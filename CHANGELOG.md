@@ -4,6 +4,14 @@ Notable changes to Striotype. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- A `RELEASE` build variable for hosts that build a branch rather than a tag, such as Cloudflare. A build counts as a release only while the changelog has a dated section for that version and nothing listed under Unreleased.
+
+### Fixed
+
+- CI failed on release tags because a browser test expected every build to be a preview.
+
 ## [0.1.0] - 2026-12-21
 
 The first release.

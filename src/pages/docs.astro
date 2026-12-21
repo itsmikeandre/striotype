@@ -435,6 +435,13 @@ pnpm build</code></pre>
         whether it’s a release or a preview, and nothing about visitors.
       </p>
       <p>
+        Hosts that build a branch instead of a tag, such as Cloudflare, can set the build variable{' '}
+        <code>RELEASE</code> to the released version, for example <code>0.1.0</code>. The build is
+        then a release only while the changelog has a dated section for that version and nothing
+        waiting under Unreleased. Once new changes are listed there, builds are previews again until
+        the next release.
+      </p>
+      <p>
         Saved design files have their own format version, so a design saved with one release opens
         in later ones.
       </p>
