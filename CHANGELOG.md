@@ -4,6 +4,8 @@ Notable changes to Striotype. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Added
 
 - A `RELEASE` build variable for hosts that build a branch rather than a tag, such as Cloudflare. A build counts as a release only while the changelog has a dated section for that version and nothing listed under Unreleased.
@@ -11,6 +13,7 @@ Notable changes to Striotype. The format follows [Keep a Changelog](https://keep
 ### Fixed
 
 - CI failed on release tags because a browser test expected every build to be a preview.
+- Cloudflare's pull-request preview builds failed because the Wrangler configuration had no `previews` block.
 
 ## [0.1.0] - 2026-12-21
 
@@ -57,5 +60,6 @@ The first release.
 - Clearer studio settings: each group is a titled card, with labels and hints set apart.
 - Format selection in the studio is grouped and searchable.
 
-[unreleased]: https://github.com/itsmikeandre/striotype/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/itsmikeandre/striotype/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/itsmikeandre/striotype/releases/tag/v0.1.1
 [0.1.0]: https://github.com/itsmikeandre/striotype/releases/tag/v0.1.0
