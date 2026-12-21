@@ -23,6 +23,7 @@ import {
 } from '../ui/Icons';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { formatMm } from './Canvas';
+import { BatchPrint } from './BatchPrint';
 import { PrintSheet } from './PrintSheet';
 import type { EditorAction, EditorState } from './state';
 
@@ -189,7 +190,7 @@ export function Toolbar({
       </div>
 
       <div className="toolbar-end">
-        <PrintMenu rendered={rendered} />
+        <PrintMenu rendered={rendered} design={state.design} />
         <DownloadMenu rendered={rendered} onDone={done} onFail={fail} />
       </div>
     </div>
@@ -313,8 +314,9 @@ const PRINT_TARGETS = [
   { value: 'label', label: 'Label printer' },
 ] as const satisfies { value: PrintTarget; label: string }[];
 
-function PrintMenu({ rendered }: { rendered: RenderedDesign | null }) {
+function PrintMenu({ rendered, design }: { rendered: RenderedDesign | null; design: Design }) {
   const [target, setTarget] = useState<PrintTarget>('sheet');
+  const [batch, setBatch] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const plan = rendered && planPrint(rendered, target);
 
@@ -335,7 +337,7 @@ function PrintMenu({ rendered }: { rendered: RenderedDesign | null }) {
         }
         disabled={!rendered}
       >
-        {() => (
+        {(close) => (
           <div className="menu-sections">
             <SegmentedControl
               legend="Print on"
@@ -360,9 +362,30 @@ function PrintMenu({ rendered }: { rendered: RenderedDesign | null }) {
               Open print dialog
             </button>
             <p className="field-hint">Set the scale to 100% and turn off “fit to page”.</p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                close();
+                setBatch(true);
+              }}
+            >
+              Batch print…
+            </button>
+            <p className="field-hint">
+              Many copies, or one label for each row of a CSV file, on A4 sheets or a label roll.
+            </p>
           </div>
         )}
       </Menu>
+      {batch && (
+        <BatchPrint
+          design={design}
+          onClose={() => {
+            setBatch(false);
+          }}
+        />
+      )}
       {rendered && plan?.ok && <PrintSheet rendered={rendered} plan={plan.value} image={image} />}
     </>
   );

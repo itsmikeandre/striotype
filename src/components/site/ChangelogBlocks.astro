@@ -1,0 +1,35 @@
+---
+import type { Block } from '../../lib/release/changelog';
+import Part from './ChangelogInline.astro';
+
+interface Props {
+  blocks: readonly Block[];
+}
+const { blocks } = Astro.props;
+---
+
+{blocks.map((block) =>
+  block.type === 'heading' ? (
+    <h3 class="release-group">
+      {block.content.map((part) => (
+        <Part part={part} />
+      ))}
+    </h3>
+  ) : block.type === 'paragraph' ? (
+    <p class="measure">
+      {block.content.map((part) => (
+        <Part part={part} />
+      ))}
+    </p>
+  ) : (
+    <ul class="release-list">
+      {block.items.map((item) => (
+        <li>
+          {item.map((part) => (
+            <Part part={part} />
+          ))}
+        </li>
+      ))}
+    </ul>
+  ),
+)}

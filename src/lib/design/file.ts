@@ -11,6 +11,8 @@ import { ELEMENT_SIZE, FONT_SIZE, MAX_ELEMENTS, MAX_TEXT_LENGTH, PAGE_SIZE } fro
 import type { Content, Design, DesignElement } from './types';
 
 export const FILE_EXTENSION = 'striotype';
+/** The design file format's own version, separate from the app's. */
+export const DESIGN_FILE_VERSION = 1;
 export const MAX_FILE_BYTES = 30_000_000;
 const FILE_TYPE = 'striotype-design';
 
@@ -36,7 +38,7 @@ export function readDesign(text: string): Result<OpenedDesign, string> {
     if (file.type !== FILE_TYPE) {
       return { ok: false, error: "This isn't a Striotype design file." };
     }
-    if (file.version !== 1) {
+    if (file.version !== DESIGN_FILE_VERSION) {
       return { ok: false, error: 'This design was made with a newer version of Striotype.' };
     }
     if (!Array.isArray(file.elements) || file.elements.length > MAX_ELEMENTS) throw invalid();
@@ -140,7 +142,7 @@ function readBarcode(source: Fields, font: FontReader): BarcodeDocument {
     document.textSize = oneOf(source.textSize, ['small', 'standard', 'large'] as const);
   }
   if (document.symbology === 'code39') document.checkCharacter = boolean(source.checkCharacter);
-  if (document.symbology === 'qrcode') {
+  if ('errorCorrection' in document) {
     document.errorCorrection = oneOf(source.errorCorrection, ['L', 'M', 'Q', 'H'] as const);
   }
   return document;

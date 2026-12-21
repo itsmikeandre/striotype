@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 @import './site.css';
 
+/* Inter with its optical-size axis, so headings and small labels are each drawn for their size. */
 @font-face {
-  font-family: 'Geist Variable';
+  font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2');
 }
 
 @font-face {
@@ -23,7 +24,7 @@
  * from here.
  */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
   --text-xs: 0.75rem;
@@ -59,12 +60,28 @@
    * white text, so nothing is ever written on it.
    */
   --spectrum: linear-gradient(120deg, #20c9b5 0%, #6187f5 48%, #a578ea 100%);
+
+  /*
+   * Frosted glass, for navigation, toolbars and floating panels only. Forms, content and the
+   * artboard stay on solid surfaces. Each use has a solid fallback below.
+   */
+  --glass: rgb(255 255 255 / 0.66);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.72);
+  --glass-filter: blur(18px) saturate(160%);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 8px 24px -12px rgb(23 32 51 / 0.18);
+  /* A faint wash of the brand spectrum, for glass to sit on. */
+  --wash:
+    radial-gradient(60rem 28rem at 8% -6rem, rgb(32 201 181 / 0.1), transparent 70%),
+    radial-gradient(48rem 26rem at 55% -8rem, rgb(97 135 245 / 0.1), transparent 70%),
+    radial-gradient(44rem 24rem at 100% -4rem, rgb(165 120 234 / 0.1), transparent 70%);
 }
 
 @layer base {
   html {
     color: var(--color-ink);
-    background: var(--color-background);
+    background: var(--wash), var(--color-background);
+    background-repeat: no-repeat;
     font-size: 100%;
     -webkit-text-size-adjust: 100%;
   }
@@ -73,6 +90,9 @@
     min-height: 100dvh;
     font-family: var(--font-sans);
     font-size: var(--text-base);
+    font-optical-sizing: auto;
+    /* Inter's simpler 1 and a curved-tail l keep codes and numbers easy to read. */
+    font-feature-settings: 'cv01', 'cv05', 'ss03';
     line-height: 1.45;
     font-variant-numeric: tabular-nums;
   }
@@ -104,43 +124,62 @@
   .studio {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    background: var(--color-surface);
+    background: var(--wash), var(--color-surface);
+    background-repeat: no-repeat;
   }
 
+  /*
+   * Settings: each group is its own white card on a tinted panel, with a short title. Titles,
+   * labels and hints step down in weight and colour, so the eye finds the group, then the field.
+   */
   .settings {
-    padding: 0 1rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.75rem 0.75rem 1.5rem;
   }
 
   .settings-group {
     display: flex;
     flex-direction: column;
-    gap: 1.125rem;
-    padding: 1.25rem 0;
-  }
-
-  .settings-group + .settings-group {
-    border-top: 1px solid var(--color-line);
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 0.875rem;
+    background: var(--color-surface);
   }
 
   .settings-title {
-    font-size: var(--text-lg);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
     font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .settings .field-label {
+    color: var(--color-muted-strong);
+    font-size: var(--text-sm);
+    font-weight: 550;
+  }
+
+  .settings .field-hint {
+    font-size: var(--text-xs);
+    line-height: 1.45;
   }
 
   .settings-note {
     display: grid;
-    gap: 0.625rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--color-line);
+    gap: 0.5rem;
+    padding: 0.5rem 0.25rem 0;
     color: var(--color-muted);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    line-height: 1.5;
   }
 
   .element-actions {
     display: grid;
     grid-template-columns: repeat(3, auto);
     gap: 0.25rem;
-    padding-top: 0.75rem;
+    padding-bottom: 0.125rem;
 
     & .tool-button {
       padding-inline: 0.375rem;
@@ -202,10 +241,69 @@
     }
   }
 
-  @media (width < 64rem) {
+  /*
+   * Phones and tablets: the canvas stays pinned under the header, so every change is visible as
+   * you make it, and the panel tabs sit in a bar along the bottom of the screen, like an app.
+   * Screens only: a printed label page is narrow too, and must not get any of this.
+   */
+  @media screen and (width < 64rem) {
     .studio[data-editing] .side-panel,
     .studio:not([data-editing]) .settings {
       display: none;
+    }
+
+    .canvas {
+      position: sticky;
+      z-index: 3;
+      top: 3.75rem;
+      box-shadow: 0 1px 0 var(--color-line);
+    }
+
+    .canvas-view {
+      height: var(--canvas-view);
+    }
+
+    .canvas-tools {
+      padding-bottom: 0.5rem;
+    }
+
+    .rail {
+      position: fixed;
+      z-index: 4;
+      inset: auto 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      border-block: 0;
+      border-top: 1px solid var(--color-line);
+    }
+
+    .rail-button::after {
+      inset: -1px 0 auto;
+    }
+
+    /* Room at the end of the page, so the bar never covers the last controls or the footer. */
+    body:has(.rail) {
+      padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+    }
+
+    /*
+     * Anything scrolled into view, or reached with the keyboard, lands between the pinned canvas
+     * and the tab bar, never underneath them.
+     */
+    :root:has(.studio) {
+      --canvas-view: clamp(11rem, 30dvh, 20rem);
+
+      scroll-padding-block: calc(3.75rem + var(--canvas-view) + 4rem)
+        calc(3.5rem + env(safe-area-inset-bottom) + 0.5rem);
+    }
+
+    /* At 16 px, phones don't zoom the page when a field is tapped. */
+    .studio
+      :is(
+        input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']),
+        select,
+        textarea
+      ) {
+      font-size: max(1rem, 1em);
     }
 
     .studio[data-editing] .rail-button:not(.rail-edit)[aria-pressed='true'] {
@@ -217,10 +315,33 @@
     }
   }
 
+  /* Touch screens: every control is at least 44 px tall, comfortably under a fingertip. */
+  @media (pointer: coarse) {
+    .studio
+      :is(
+        .tool-button,
+        .field-input,
+        .check-row,
+        .unit-input,
+        .colour-input,
+        .select-full select,
+        .segmented label,
+        .advanced summary,
+        .problem-button
+      ) {
+      min-height: 2.75rem;
+    }
+
+    .studio .icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
   @media (width >= 64rem) {
     .studio {
       /* The header and footer, which this leaves room for. */
-      --chrome-height: 5.8125rem;
+      --chrome-height: 6.0625rem;
 
       height: calc(100dvh - var(--chrome-height));
       min-height: 34rem;
@@ -255,8 +376,13 @@
       display: none;
     }
 
+    /*
+     * Positioned, so hidden form inputs inside stay within the panel's scrolling area instead of
+     * stretching the page below the footer.
+     */
     .side-panel,
     .settings {
+      position: relative;
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
@@ -273,8 +399,8 @@
 
     .settings {
       grid-area: settings;
-      padding-inline: 1.25rem;
       border-left: 1px solid var(--color-line);
+      background: rgb(238 241 248 / 0.7);
     }
   }
 
@@ -293,6 +419,7 @@
     gap: 0.5rem 1rem;
     padding: 0.5rem 1rem;
     border-bottom: 1px solid var(--color-line);
+    background: rgb(255 255 255 / 0.5);
   }
 
   .toolbar-start,
@@ -470,8 +597,18 @@
     width: min(20rem, 100vw - 2rem);
     border: 1px solid var(--color-line);
     border-radius: 12px;
-    background: var(--color-surface);
+    background: var(--glass-strong);
     box-shadow: 0 12px 32px rgb(23 32 51 / 0.14);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      background: var(--color-surface);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      background: var(--color-surface);
+    }
 
     .toolbar-start & {
       right: auto;
@@ -571,6 +708,27 @@
     }
   }
 
+  .format-search {
+    width: 100%;
+    min-height: 2.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+
+  .add-group + .add-group {
+    margin-top: 0.75rem;
+  }
+
+  .add-group-label {
+    margin: 0 0 0.25rem 0.5rem;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
   .add-barcodes {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
@@ -595,6 +753,10 @@
       width: 100%;
       max-height: 2.5rem;
       color: var(--color-ink);
+    }
+
+    & svg:not([data-kind='linear']) {
+      height: 2.5rem;
     }
   }
 
@@ -701,6 +863,113 @@
     &[aria-invalid='true'] {
       border-color: var(--color-danger);
     }
+  }
+
+  .field-input {
+    display: block;
+    width: 100%;
+    min-height: 2.25rem;
+    margin-top: 0.375rem;
+    padding: 0 0.625rem;
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-danger);
+    }
+  }
+
+  .check-row {
+    display: flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 550;
+
+    & input {
+      width: 1.125rem;
+      height: 1.125rem;
+      accent-color: var(--color-action);
+    }
+  }
+
+  .builder {
+    margin-top: 0.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+
+    & summary {
+      display: flex;
+      min-height: 2.5rem;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 0.75rem;
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    &[open] .advanced-chevron {
+      rotate: 180deg;
+    }
+  }
+
+  .builder-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .builder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .ai-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .ai-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.375rem;
+
+    & .select-full,
+    & .field-input {
+      margin-top: 0;
+    }
+  }
+
+  .builder-result {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .builder-preview {
+    width: 100%;
+    max-height: 8rem;
+    margin: 0;
+    padding: 0.5rem 0.625rem;
+    overflow: auto;
+    border-radius: var(--radius-control);
+    background: var(--color-surface-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .data-note {
@@ -1348,7 +1617,9 @@
       min-height: 2rem;
       align-items: center;
       justify-content: space-between;
+      font-size: var(--text-sm);
       font-weight: 600;
+      cursor: pointer;
       list-style: none;
 
       &::-webkit-details-marker {
@@ -1360,6 +1631,221 @@
       rotate: 180deg;
     }
   }
+}
+
+/* Batch printing */
+@layer components {
+  .batch-dialog {
+    width: min(100% - 1.5rem, 56rem);
+    max-height: min(100dvh - 1.5rem, 60rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 24px 64px rgb(23 32 51 / 0.18);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &::backdrop {
+      background: rgb(23 32 51 / 0.32);
+    }
+  }
+
+  .batch-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+
+    & h2 {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+  }
+
+  .batch-body {
+    display: grid;
+    gap: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .batch-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    & h3 {
+      font-weight: 600;
+    }
+  }
+
+  .batch-copies {
+    max-width: 12rem;
+  }
+
+  .batch-source {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .batch-actions,
+  .batch-parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+
+    & progress {
+      width: min(100%, 14rem);
+      accent-color: var(--color-action);
+    }
+  }
+
+  .batch-parts {
+    gap: 0.5rem;
+  }
+
+  .file-picker {
+    cursor: pointer;
+
+    &:focus-within {
+      outline: 2px solid var(--color-action);
+      outline-offset: 2px;
+    }
+  }
+
+  .batch-delimiter {
+    max-width: 16rem;
+  }
+
+  .batch-mapping,
+  .batch-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.75rem 1rem;
+  }
+
+  .batch-mapping {
+    align-items: end;
+  }
+
+  .batch-sheet {
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
+
+  .batch-number {
+    position: relative;
+    display: block;
+
+    & span {
+      position: absolute;
+      top: 50%;
+      right: 0.625rem;
+      translate: 0 -25%;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+      pointer-events: none;
+    }
+
+    & input {
+      padding-right: 2.25rem;
+    }
+  }
+
+  .batch-total {
+    font-weight: 600;
+  }
+
+  .batch-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .batch-problem,
+  .batch-warning {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+
+    & svg {
+      flex: none;
+      margin-top: 0.15rem;
+    }
+  }
+
+  .batch-problem {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+
+  .batch-warning {
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+  }
+
+  .batch-list {
+    max-height: 12rem;
+    padding: 0.5rem 0.75rem;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+
+    & li + li {
+      margin-top: 0.25rem;
+    }
+  }
+
+  .batch-details summary {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .batch-details .batch-list {
+    margin-top: 0.5rem;
+  }
+
+  .batch-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+  }
+
+  .batch-page {
+    width: min(100%, 16rem);
+    border: 1px solid var(--color-line);
+    background: #ffffff;
+
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+}
+
+.batch-print {
+  display: none;
 }
 
 /*
@@ -1374,8 +1860,28 @@
   body:has(.studio) {
     min-height: 0;
 
-    & > :not(.print-sheet) {
+    & > :not(.print-sheet, .batch-print) {
       display: none;
+    }
+  }
+
+  /* While a batch is printing, it replaces the single design. */
+  body:has(.batch-print) .print-sheet,
+  .batch-dialog {
+    display: none;
+  }
+
+  .batch-print {
+    display: block;
+
+    & img {
+      display: block;
+      max-width: none;
+      break-after: page;
+    }
+
+    & img:last-child {
+      break-after: auto;
     }
   }
 

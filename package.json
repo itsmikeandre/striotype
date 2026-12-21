@@ -2,7 +2,7 @@
   "name": "striotype",
   "version": "0.1.0",
   "private": true,
-  "description": "A modern, privacy-first barcode design studio.",
+  "description": "A modern, privacy-first design and printing studio for barcodes, QR codes and labels.",
   "license": "MIT",
   "author": "Michael André (https://github.com/itsmikeandre)",
   "repository": {
@@ -10,13 +10,15 @@
     "url": "git+https://github.com/itsmikeandre/striotype.git"
   },
   "bugs": "https://github.com/itsmikeandre/striotype/issues",
-  "homepage": "https://github.com/itsmikeandre/striotype#readme",
+  "homepage": "https://striotype.com",
   "keywords": [
     "barcode",
-    "code128",
-    "code39",
+    "qr-code",
+    "label",
+    "gs1",
     "ean13",
-    "upca",
+    "datamatrix",
+    "batch-printing",
     "svg",
     "privacy"
   ],
@@ -44,18 +46,21 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:release": "node scripts/check-release.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
     "@bwip-js/generic": "^4.11.4",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -68,6 +73,7 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-jsx-a11y-x": "^0.2.1",

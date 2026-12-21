@@ -16,7 +16,7 @@
     <a href="#contributing">Contribute</a>
   </p>
 
-  <p><sub>MIT licensed · Browser-based · v0.1.0 in development</sub></p>
+  <p><sub>MIT licensed · Browser-based · v0.1.0 in development · <a href="https://striotype.com">striotype.com</a></sub></p>
 </div>
 
 ![Striotype's design studio with a shipping label on the canvas, templates on the left and barcode settings on the right](public/images/studio.png)
@@ -28,7 +28,7 @@ Striotype brings barcode generation and visual label composition into a single b
 There are no accounts, no generation API and no uploads. Create locally, save your work and export it when you are ready.
 
 - **A visual canvas.** Drag, resize, rotate and arrange elements with layers, snapping, undo and keyboard controls.
-- **Ready-to-use templates.** Start with a product, shelf, shipping or address label, an asset tag or a standalone barcode.
+- **Ready-to-use templates.** Start with a product, shelf, shipping, address, carton (ITF-14), pallet (SSCC), food or bin label, a price tag, an asset tag, a business card, a Wi-Fi sign or a standalone barcode.
 - **Precision as a default.** Work with physical dimensions, module widths and protected quiet zones, measured in millimetres.
 - **Intentional customisation.** Adjust colours, typography, padding and barcode settings without distorting the encoded symbol. Choose a built-in font or load your own TTF or OTF locally.
 - **Helpful validation.** Check input length, allowed characters and check digits, with explicit corrections and warnings about potentially unreliable settings.
@@ -36,15 +36,24 @@ There are no accounts, no generation API and no uploads. Create locally, save yo
 
 ## Supported formats
 
-| Format   | Typical use                                    |
-| -------- | ---------------------------------------------- |
-| Code 128 | Inventory, logistics and internal identifiers  |
-| Code 39  | Asset tracking and industrial identification   |
-| EAN-13   | Retail products with 13-digit GTINs            |
-| UPC-A    | Retail products with 12-digit GTINs            |
-| QR Code  | Links, text and other machine-readable content |
+33 formats are supported and validated: each is checked before it's drawn, and its output is read back by an independent decoder in the tests.
 
-See the [barcode rules](docs/barcode-rules.md) for supported input, size limits, quiet zones and validation details.
+| Group                          | Formats                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| Retail                         | EAN-13, EAN-8, UPC-A, UPC-E                                                                   |
+| Stock and industry             | Code 128, Code 39, Code 39 Extended, Code 93, Codabar, Interleaved 2 of 5, Telepen            |
+| GS1 logistics and traceability | GS1-128, ITF-14, GS1 DataMatrix, GS1 QR Code, GS1 Digital Link QR and Data Matrix             |
+| 2D                             | QR Code, Micro QR Code, Data Matrix (square and rectangular), Aztec Code, PDF417, MicroPDF417 |
+| GS1 DataBar                    | Omnidirectional, Stacked, Stacked Omnidirectional, Limited, Expanded, Expanded Stacked        |
+| Publishing                     | ISBN, ISSN, ISMN                                                                              |
+
+Builders help write GS1 Application Identifier data, GS1 Digital Links and common QR content such as web addresses, Wi-Fi details and contact cards.
+
+See [barcode coverage](docs/barcode-coverage.md) for the encoder, standard, tests and status of each format, including those not supported yet, and the [barcode rules](docs/barcode-rules.md) for input, size limits and quiet zones.
+
+## Batch printing
+
+Print copies of one label, or one label for each row of a CSV file or pasted table. Map columns to barcodes and text, add a quantity column, check every row with exact reasons, then print on A4 sheets with your own margins and spacing, or one label per page on a label roll. Values keep their leading zeros, labels are never scaled to fit, and the data never leaves your browser.
 
 ## Made for real-world output
 
@@ -52,7 +61,7 @@ See the [barcode rules](docs/barcode-rules.md) for supported input, size limits,
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | SVG         | Scalable vector artwork with physical dimensions in millimetres.                                                                           |
 | PNG         | Raster export with selectable target resolutions of 203, 300, 600 or 1200 dpi, whole-pixel bar rendering and embedded resolution metadata. |
-| Print       | Print layouts at their intended physical size using the browser's print dialog; use 100% scaling.                                          |
+| Print       | Single designs and batches at their intended physical size using the browser's print dialog; use 100% scaling.                             |
 | Design file | Save your editable design locally and return to it later.                                                                                  |
 
 Prefer SVG when exact vector geometry matters. PNG resolution may be adjusted to align modules with whole pixels, and the studio reports compromises when several bar widths cannot fit the selected resolution.
@@ -87,8 +96,10 @@ Open [localhost:4321/studio](http://localhost:4321/studio) once the development 
 The application also includes:
 
 - `/` — Product homepage
-- `/formats` — Supported barcode formats
-- `/docs` — Usage, installation and hosting documentation
+- `/formats` — Searchable catalogue of formats and their support status
+- `/docs` — Usage, batch printing, installation and hosting documentation
+- `/changelog` — Release history, built from [CHANGELOG.md](CHANGELOG.md)
+- `/version.json` — The build's version, commit and release or preview status
 
 ## Self-hosting
 
@@ -101,7 +112,7 @@ pnpm preview
 
 Deploy the contents of `dist/` to a static web host at the root of a domain. Configure the security and caching headers from [public/_headers](public/_headers), and serve the custom `404.html` for missing pages.
 
-To include canonical URLs and share previews in a production build, set `SITE_URL` to your own domain:
+The official build at [striotype.com](https://striotype.com) uses `SITE_URL=https://striotype.com`. To include canonical URLs, share previews and a sitemap in your own build, set `SITE_URL` to your own domain:
 
 ```sh
 SITE_URL=https://barcodes.example.com pnpm build
@@ -157,14 +168,13 @@ See the [contribution guide](CONTRIBUTING.md) for architecture details and testi
 
 ## Roadmap
 
-The first release focuses on creating one excellent, reliable design at a time. Potential future milestones include:
+Potential future milestones, none of which are available today:
 
-- Additional barcode symbologies, including Data Matrix and GS1-128.
-- Batch generation from CSV files.
-- Label sheets and print-ready PDF layouts.
-- A reusable developer package and command-line interface.
+- More formats from the [coverage list](docs/barcode-coverage.md), once each can be drawn exactly and independently tested.
+- GS1 Composite symbols and EAN add-ons.
+- Saved batch layouts for common label sheets.
 
-Follow the [changelog](CHANGELOG.md) for development progress. Roadmap items are proposals, not features available today.
+Follow the [changelog](CHANGELOG.md) for development progress. Roadmap items are proposals, not commitments.
 
 ## Contributing
 

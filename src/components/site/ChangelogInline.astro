@@ -1,0 +1,18 @@
+---
+import type { Inline } from '../../lib/release/changelog';
+
+interface Props {
+  part: Inline;
+}
+const { part } = Astro.props;
+---
+
+{part.type === 'code' ? (
+  <code>{part.text}</code>
+) : part.type === 'strong' ? (
+  <strong>{part.text}</strong>
+) : part.type === 'link' ? (
+  <a href={part.href}>{part.text}</a>
+) : (
+  part.text
+)}

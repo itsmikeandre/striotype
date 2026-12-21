@@ -1,6 +1,6 @@
 /** Pure operations behind the editor's handles and controls. */
 import { createDocument } from '../barcode/defaults';
-import { clamp, FORMATS, roundTo } from '../barcode/formats';
+import { clamp, FORMATS, minimumBarHeight, roundTo, type Range } from '../barcode/formats';
 import type { BarcodeDocument, BarcodeSize, Symbology } from '../barcode/types';
 import { ELEMENT_SIZE, FONT_SIZE, PAGE_SIZE } from './content';
 import { contentBounds } from './render';
@@ -34,7 +34,7 @@ export type Handle = 'width' | 'height' | 'both';
 export function handlesFor(content: Content): readonly Handle[] {
   switch (content.kind) {
     case 'barcode':
-      return FORMATS[content.document.symbology].kind === 'matrix' ? ['both'] : ['height', 'both'];
+      return FORMATS[content.document.symbology].kind === 'linear' ? ['height', 'both'] : ['both'];
     case 'text':
       return ['width', 'both'];
     case 'shape':
@@ -64,7 +64,7 @@ export function resizeContent(
       if (handle === 'height') {
         const barHeightMm = clamp(
           roundTo(original.barHeightMm + target.height - from.height, 1),
-          format.barHeightMm,
+          heightRange(document.symbology, original.moduleWidthMm),
         );
         size = { ...original, barHeightMm };
       } else {
@@ -85,7 +85,10 @@ export function resizeContent(
             format.moduleWidthMm,
           );
           const height = (original.barHeightMm * moduleWidthMm) / original.moduleWidthMm;
-          size = { moduleWidthMm, barHeightMm: clamp(roundTo(height, 1), format.barHeightMm) };
+          size = {
+            moduleWidthMm,
+            barHeightMm: clamp(roundTo(height, 1), heightRange(document.symbology, moduleWidthMm)),
+          };
         }
       }
       return { ...content, document: { ...document, size } };
@@ -176,4 +179,11 @@ export function snapBox(box: Box, page: Size, others: readonly Box[], distance: 
       horizontal: vertical.line === undefined ? [] : [vertical.line],
     },
   };
+}
+
+/** Bar heights a format allows at a module width, rounded up to a tenth of a millimetre. */
+function heightRange(symbology: Symbology, moduleWidthMm: number): Range {
+  const { barHeightMm } = FORMATS[symbology];
+  const lowest = Math.ceil(minimumBarHeight(symbology, moduleWidthMm) * 10) / 10;
+  return { min: Math.min(barHeightMm.max, lowest), max: barHeightMm.max };
 }

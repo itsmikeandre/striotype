@@ -26,6 +26,14 @@ function withAppearance(
 const advisoryIds = (document: BarcodeDocument) =>
   render(document).advisories.map(({ id, severity }) => `${id}:${severity}`);
 
+/** How scanners report the examples of formats that read back in another form. */
+const READ_AS: Partial<Record<Symbology, string>> = {
+  upce: '0012345000065',
+  isbn: '9780306406157',
+  issn: '9770317847001',
+  ismn: '9790260000438',
+};
+
 describe('independent decoding', () => {
   it.each<[Symbology, string, string]>([
     ['code128', 'ITEM-001', 'ITEM-001'],
@@ -75,7 +83,8 @@ describe('independent decoding', () => {
       );
       const { svg, encodedValue } = render(document);
       const [result] = await decodePng(rasteriseSvg(svg, 3).png);
-      expect(result?.text.padStart(13, '0')).toBe(encodedValue.padStart(13, '0'));
+      const expected = READ_AS[symbology] ?? encodedValue;
+      expect(result?.text.padStart(13, '0')).toBe(expected.padStart(13, '0'));
     }
   });
 
@@ -136,7 +145,10 @@ describe('geometry', () => {
       const { quietZone, symbol, width, height, bars } = layout;
       const right = symbol.x + symbol.width;
 
-      if (bars.length > 0) expect(Math.min(...bars.map((bar) => bar.x))).toBe(symbol.x);
+      // ITF-14's bearer bars surround its bars, so they start the symbol instead.
+      if (bars.length > 0 && symbology !== 'itf14') {
+        expect(Math.min(...bars.map((bar) => bar.x))).toBe(symbol.x);
+      }
       expect(symbol.x).toBeGreaterThanOrEqual(FORMATS[symbology].quietZone.left);
       expect(width - right).toBeGreaterThanOrEqual(FORMATS[symbology].quietZone.right);
       expect(symbol.y).toBeGreaterThanOrEqual(quietZone.top);
@@ -181,6 +193,19 @@ describe('geometry', () => {
     const padded = render(withAppearance({ extraPadding: 5 }, createDocument('ean13'))).layout;
     expect([padded.width - plain.width, padded.height - plain.height]).toEqual([10, 10]);
     expect(padded.symbol.x - plain.symbol.x).toBe(5);
+  });
+});
+
+describe('ITF-14', () => {
+  it('draws bearer bars around the bars, with 10-module quiet zones inside them', () => {
+    const { layout } = render(createDocument('itf14'));
+    const first = Math.min(...layout.bars.map((bar) => bar.x));
+    const last = Math.max(...layout.bars.map((bar) => bar.x + bar.width));
+    // Four-module bearer bars, as the encoder draws them, then the quiet zone.
+    expect(first - layout.symbol.x).toBe(14);
+    expect(layout.symbol.x + layout.symbol.width - last).toBeCloseTo(14, 0);
+    // 14 digits in 7 pairs of 18 modules, with a 4-module start and 5-module stop pattern.
+    expect(last - first).toBe(135);
   });
 });
 

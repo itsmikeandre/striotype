@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
 import { createDocument } from '../../lib/barcode/defaults';
-import { FORMATS, SYMBOLOGIES } from '../../lib/barcode/formats';
+import { FORMAT_GROUPS, FORMATS, matchesFormat, SYMBOLOGIES } from '../../lib/barcode/formats';
 import { renderBarcode } from '../../lib/barcode/render';
 import type { Symbology } from '../../lib/barcode/types';
 import { MAX_ELEMENTS } from '../../lib/design/content';
@@ -118,19 +118,21 @@ function TemplateButton({ template, onOpen }: { template: Template; onOpen: () =
 /** Width of each sample, in modules. Enough to show how the formats differ. */
 const SAMPLE_WIDTH = 60;
 
-/** The opening bars of each format's example, straight from the encoder. */
-const SAMPLES = Object.fromEntries(
-  SYMBOLOGIES.map((symbology) => {
-    const result = renderBarcode(createDocument(symbology));
-    if (!result.ok) return [symbology, { path: '', viewBox: '0 0 1 1' }];
+const samples = new Map<Symbology, { path: string; viewBox: string }>();
+
+/** The opening bars of a format's example, straight from the encoder. Drawn when first shown. */
+function sampleFor(symbology: Symbology) {
+  let sample = samples.get(symbology);
+  if (sample) return sample;
+  const result = renderBarcode(createDocument(symbology));
+  sample = { path: '', viewBox: '0 0 1 1' };
+  if (result.ok) {
     const { bars, symbol, path } = result.value.layout;
-    if (FORMATS[symbology].kind === 'matrix') {
+    if (bars.length === 0) {
       const { x, y, width, height } = symbol;
-      return [symbology, { path, viewBox: [x, y, width, height].join(' ') }];
-    }
-    return [
-      symbology,
-      {
+      sample = { path, viewBox: [x, y, width, height].join(' ') };
+    } else {
+      sample = {
         viewBox: `${String(symbol.x)} 0 ${String(SAMPLE_WIDTH)} 24`,
         path: bars
           .filter((bar) => bar.x + bar.width <= symbol.x + SAMPLE_WIDTH)
@@ -140,10 +142,12 @@ const SAMPLES = Object.fromEntries(
             return `M${String(bar.x)} 0h${String(bar.width)}v${String(height)}h-${String(bar.width)}z`;
           })
           .join(''),
-      },
-    ];
-  }),
-) as Record<Symbology, { path: string; viewBox: string }>;
+      };
+    }
+  }
+  samples.set(symbology, sample);
+  return sample;
+}
 
 /** QR codes first, as the rest share a row height. */
 const THINGS = [
@@ -158,6 +162,7 @@ const heading = () => createText('Heading', { font: 'geist-bold', fontSize: 24, 
 
 function AddPanel({ full, onAdd }: { full: boolean; onAdd: (content: Content) => void }) {
   const [problem, setProblem] = useState<string>();
+  const [search, setSearch] = useState('');
 
   const openImage = async (file: File) => {
     const result = await readImage(file);
@@ -171,31 +176,60 @@ function AddPanel({ full, onAdd }: { full: boolean; onAdd: (content: Content) =>
   return (
     <>
       <h2 className="field-label">Barcodes</h2>
-      <ul className="add-barcodes">
-        {SYMBOLOGIES.map((symbology) => {
-          const { name, purpose, kind } = FORMATS[symbology];
-          const { path, viewBox } = SAMPLES[symbology];
-          return (
-            <li key={symbology}>
-              <button
-                type="button"
-                className="add-barcode"
-                onClick={() => {
-                  onAdd({ kind: 'barcode', document: createDocument(symbology) });
-                }}
-              >
-                <svg viewBox={viewBox} aria-hidden="true" data-kind={kind}>
-                  <path d={path} fill="currentColor" fillRule="evenodd" />
-                </svg>
-                <span>
-                  <span className="block font-semibold">{name}</span>
-                  <span className="field-hint">{purpose}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <input
+        type="search"
+        className="format-search"
+        placeholder="Search formats, such as GTIN or lot"
+        aria-label="Search barcode formats"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+        }}
+      />
+      {FORMAT_GROUPS.map((group) => {
+        const found = SYMBOLOGIES.filter(
+          (symbology) => FORMATS[symbology].group === group.id && matchesFormat(symbology, search),
+        );
+        if (found.length === 0) return null;
+        return (
+          <section key={group.id} aria-labelledby={`add-${group.id}`} className="add-group">
+            <h3 id={`add-${group.id}`} className="add-group-label">
+              {group.label}
+            </h3>
+            <ul className="add-barcodes">
+              {found.map((symbology) => {
+                const { name, purpose, kind } = FORMATS[symbology];
+                const { path, viewBox } = sampleFor(symbology);
+                return (
+                  <li key={symbology}>
+                    <button
+                      type="button"
+                      className="add-barcode"
+                      onClick={() => {
+                        onAdd({ kind: 'barcode', document: createDocument(symbology) });
+                      }}
+                    >
+                      <svg viewBox={viewBox} aria-hidden="true" data-kind={kind}>
+                        <path d={path} fill="currentColor" fillRule="evenodd" />
+                      </svg>
+                      <span>
+                        <span className="block font-semibold">{name}</span>
+                        <span className="field-hint">{purpose}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+      {!SYMBOLOGIES.some((symbology) => matchesFormat(symbology, search)) && (
+        <p className="field-hint" role="status">
+          No format matches &ldquo;{search}&rdquo;. Try a name such as EAN-13, or a use such as
+          cartons.
+        </p>
+      )}
       <h2 className="field-label">Text and shapes</h2>
       <div className="add-things">
         {THINGS.map(({ label, icon, make }) => (

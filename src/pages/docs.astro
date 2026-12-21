@@ -1,6 +1,10 @@
 ---
 import Site from '../layouts/Site.astro';
-import { ISSUES, REPOSITORY, repositoryFile } from '../lib/site';
+import { count } from '../lib/batch/count';
+import { CSV_LIMITS } from '../lib/batch/csv';
+import { MAX_LABELS_PER_PRINT } from '../lib/batch/layout';
+import { BATCH_LIMITS } from '../lib/batch/records';
+import { ISSUES, OFFICIAL_SITE, REPOSITORY, repositoryFile } from '../lib/site';
 
 const groups = [
   {
@@ -12,6 +16,8 @@ const groups = [
       { id: 'design', label: 'Adjust a barcode' },
       { id: 'export', label: 'Download artwork' },
       { id: 'print', label: 'Print' },
+      { id: 'batch', label: 'Batch print' },
+      { id: 'identifiers', label: 'Product and logistics numbers' },
       { id: 'save', label: 'Save a design' },
       { id: 'privacy', label: 'Privacy' },
     ],
@@ -22,6 +28,7 @@ const groups = [
       { id: 'install', label: 'Install locally' },
       { id: 'modify', label: 'Modify the code' },
       { id: 'self-host', label: 'Self-host' },
+      { id: 'versions', label: 'Versions and releases' },
       { id: 'contribute', label: 'Contribute' },
     ],
   },
@@ -34,18 +41,23 @@ const groups = [
 >
   <div class="wrap docs">
     <nav aria-label="On this page" class="docs-nav">
-      {groups.map(({ title, links }) => (
-        <div>
-          <p>{title}</p>
-          <ul>
-            {links.map(({ id, label }) => (
-              <li>
-                <a href={`#${id}`}>{label}</a>
-              </li>
-            ))}
-          </ul>
+      <details class="docs-toc" open>
+        <summary>On this page</summary>
+        <div class="docs-toc-body">
+          {groups.map(({ title, links }) => (
+            <div>
+              <p>{title}</p>
+              <ul>
+                {links.map(({ id, label }) => (
+                  <li>
+                    <a href={`#${id}`}>{label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ))}
+      </details>
     </nav>
 
     <div class="prose">
@@ -72,10 +84,10 @@ const groups = [
 
       <h2 id="label">Design a label</h2>
       <p>
-        <strong>Templates</strong> has shipping, address, product and shelf labels, asset tags and
-        more. Open one and replace its example text, or use <strong>Add</strong> to put barcodes,
-        text, shapes and pictures on the page. To change the size of the page, select an empty part
-        of it.
+        <strong>Templates</strong> has shipping, address, product, shelf, carton, pallet, food and
+        bin labels, price tags, asset tags, business cards, a Wi-Fi sign and more. Open one and
+        replace its example text, or use <strong>Add</strong> to put barcodes, text, shapes and
+        pictures on the page. To change the size of the page, select an empty part of it.
       </p>
       <dl>
         <dt>Move</dt>
@@ -115,9 +127,35 @@ const groups = [
         choose one.
       </p>
       <p>
-        For EAN-13 and UPC-A you can leave out the last digit. Striotype works out the check digit
-        and shows you the complete number.
+        For EAN-13, EAN-8, UPC-A, UPC-E, ITF-14 and the publishing numbers you can leave out the
+        check digit. Striotype works out the check digit and shows you the complete number. A check
+        digit you type yourself must be right.
       </p>
+      <h3>Build structured data</h3>
+      <p>
+        Some formats hold data with a structure of its own. Open the builder under the data field to
+        fill it in step by step. The builder shows exactly what the barcode will hold, and only
+        changes your data when you select <strong>Use this data</strong>.
+      </p>
+      <dl>
+        <dt>GS1-128, GS1 DataMatrix, GS1 QR Code and GS1 DataBar Expanded</dt>
+        <dd>
+          Choose Application Identifiers (AIs), such as (01) for a GTIN, (10) for a batch or lot,
+          (17) for an expiry date and (21) for a serial number. Striotype checks each value’s
+          length, characters, check digit and date. Write the AIs in brackets when you type the data
+          yourself, as in <code>(01)09521234543213(17)261231(10)LOT42</code>.
+        </dd>
+        <dt>GS1 Digital Link</dt>
+        <dd>
+          A web address that carries a GTIN and, optionally, a variant, batch or serial number. Use
+          an address you control or a resolver you’re entitled to use.
+        </dd>
+        <dt>QR Code</dt>
+        <dd>
+          Web addresses, Wi-Fi networks, contact cards, phone numbers, text messages, emails and
+          calendar events. Phones decide what to do with each, and support varies.
+        </dd>
+      </dl>
       <p>
         While data is invalid, the last valid barcode is shown faded, and downloads and printing are
         turned off.
@@ -127,9 +165,10 @@ const groups = [
       <dl>
         <dt>Size</dt>
         <dd>
-          Start from a preset, then fine-tune the narrowest bar and the height. EAN-13 and UPC-A use
-          a magnification instead, from 80% to 200% of the standard size. QR codes have a square
-          size.
+          Start from a preset, then fine-tune the narrowest bar and the height. EAN and UPC use a
+          magnification instead, from 80% to 200% of the standard size. 2D codes have a module size,
+          and stacked codes such as PDF417 and DataBar Stacked have row heights set by their
+          standard.
         </dd>
         <dt>Error correction</dt>
         <dd>
@@ -197,6 +236,88 @@ const groups = [
       <p>
         Product numbers for retail are issued by <a href="https://www.gs1.org/">GS1</a>. Striotype
         draws the number you enter and can’t tell whether it’s yours to use.
+      </p>
+
+      <h2 id="batch">Batch print</h2>
+      <p>
+        Select <strong>Print</strong>, then <strong>Batch print</strong>. Every label is drawn from
+        your design by the same renderer as a single print, and your design isn’t changed.
+      </p>
+      <h3>Copies of one label</h3>
+      <p>Enter the number of copies. No file is needed.</p>
+      <h3>One label for each row of a table</h3>
+      <ol>
+        <li>
+          Choose a CSV file, or paste rows copied from a spreadsheet. The first row must name the
+          columns. Commas, semicolons, tabs and vertical bars are recognised; check the choice if
+          more than one fits.
+        </li>
+        <li>
+          Match columns to the barcodes and text boxes in your design. Anything left unmatched
+          prints as designed. A quantity column, if you have one, sets the number of copies of each
+          row.
+        </li>
+        <li>
+          Select <strong>Check rows</strong>. Each row is checked like a single barcode, and any
+          problem is listed with its row number and reason. Rows that repeat an earlier one are
+          pointed out but still print.
+        </li>
+        <li>
+          If some rows have problems, fix them in your file and choose it again, or choose to leave
+          out exactly the rows listed.
+        </li>
+      </ol>
+      <p>
+        Values are used exactly as written. Leading zeros, spaces and capitals are kept, and a value
+        that looks like a spreadsheet formula, such as <code>=1+1</code>, is only text. Spreadsheet
+        programs sometimes remove leading zeros when saving CSV, so format identifier columns as
+        text before exporting.
+      </p>
+      <p>
+        <a href="/examples/striotype-batch-example.csv" download>
+          Download an example CSV
+        </a>
+        . Its numbers use the GS1 prefix 952, which is set aside for examples and never belongs to a
+        real product.
+      </p>
+      <h3>Sheets and rolls</h3>
+      <p>
+        <strong>A4 sheets</strong> fit as many labels as possible inside the margins, with the
+        spacing you choose. Set columns and rows to match a sheet of pre-cut labels.{' '}
+        <strong>Label roll</strong> prints one label on each page, at the label’s own size. Labels
+        are never scaled, stretched or cut to fit. If a label doesn’t fit, Striotype says so.
+      </p>
+      <p>
+        Before printing the whole batch, select <strong>Print first page only</strong>, set the
+        scale to 100% or actual size, turn off headers and footers, then measure the page with a
+        ruler. Most office printers can’t print within about 4 mm of the edge.
+      </p>
+      <h3>Limits</h3>
+      <p>
+        A table can have up to {count(CSV_LIMITS.maxRows)} rows, {CSV_LIMITS.maxColumns} columns and{' '}
+        {CSV_LIMITS.maxBytes / 1_000_000} MB, and a row up to {count(BATCH_LIMITS.maxQuantity)}{' '}
+        copies. A batch can make up to {count(BATCH_LIMITS.maxLabels)} labels. Batches of more than{' '}
+        {count(MAX_LABELS_PER_PRINT)} labels print in parts of whole pages, so the browser stays
+        responsive. These limits keep the studio usable on ordinary computers; split larger jobs
+        into several files.
+      </p>
+
+      <h2 id="identifiers">Product and logistics numbers</h2>
+      <p>
+        GTINs for products and SSCCs for logistics units are allocated through{' '}
+        <a href="https://www.gs1.org/">GS1</a>, in South Africa through{' '}
+        <a href="https://gs1za.org/">GS1 South Africa</a>. Striotype draws the numbers you supply
+        and checks their structure and check digit. It doesn’t issue numbers, and a valid check
+        digit doesn’t show that a number is yours to use or that a retailer will accept it.
+      </p>
+      <p>
+        A GS1 prefix such as 600 or 601 shows which GS1 organisation allocated the number, not where
+        a product was made. ISBNs are assigned by your national ISBN agency, which in South Africa
+        is the National Library of South Africa.
+      </p>
+      <p>
+        Retailers, distributors and carriers often have their own label rules. Ask them before
+        printing at scale.
       </p>
 
       <h2 id="save">Save a design</h2>
@@ -288,6 +409,11 @@ pnpm test:e2e</code></pre>
       <p>In PowerShell:</p>
       <pre class="code"><code>$env:SITE_URL = 'https://barcodes.example.com'
 pnpm build</code></pre>
+      <p>
+        The official build uses <code>SITE_URL={OFFICIAL_SITE}</code>. Use your own address for your
+        copy, so its links and sitemap point to it. Without <code>SITE_URL</code>, the sitemap and
+        canonical links are left out.
+      </p>
       <h3>Cloudflare</h3>
       <p>
         The repository includes configuration for Cloudflare Workers static assets. After building,
@@ -299,6 +425,18 @@ pnpm build</code></pre>
         Cloudflare reads extra security and caching headers from <code>public/_headers</code>. On a
         host that doesn’t, set the same headers in its own configuration, and have it serve{' '}
         <code>404.html</code> for missing pages.
+      </p>
+
+      <h2 id="versions">Versions and releases</h2>
+      <p>
+        The footer shows the version you’re using and links to the{' '}
+        <a href="/changelog">changelog</a>. A build that isn’t of a published release tag is marked
+        as a preview. <code>/version.json</code> gives the version, the commit it was built from and
+        whether it’s a release or a preview, and nothing about visitors.
+      </p>
+      <p>
+        Saved design files have their own format version, so a design saved with one release opens
+        in later ones.
       </p>
 
       <h2 id="contribute">Contribute</h2>
@@ -324,3 +462,20 @@ pnpm build</code></pre>
     </div>
   </div>
 </Site>
+
+<script>
+  // On a phone the menu starts folded, so the page opens on its title, and folds again after a
+  // jump. On a wider screen it's an open sidebar. Without scripts it simply stays open.
+  const toc = document.querySelector<HTMLDetailsElement>('.docs-toc');
+  if (toc) {
+    const wide = window.matchMedia('(width >= 64rem)');
+    const sync = () => {
+      toc.open = wide.matches;
+    };
+    sync();
+    wide.addEventListener('change', sync);
+    toc.addEventListener('click', (event) => {
+      if (!wide.matches && event.target instanceof HTMLAnchorElement) toc.open = false;
+    });
+  }
+</script>

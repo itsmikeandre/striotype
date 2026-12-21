@@ -23,14 +23,24 @@ export function createDocument(
   } as const;
 
   switch (symbology) {
-    case 'code128':
-      return { ...base, symbology, textSize: 'standard' };
     case 'code39':
       return { ...base, symbology, textSize: 'standard', checkCharacter: false };
-    case 'ean13':
-    case 'upca':
-      return { ...base, symbology };
     case 'qrcode':
+    case 'gs1-qr':
+    case 'gs1-digital-link-qr':
       return { ...base, symbology, errorCorrection: 'M' };
+    case 'code128':
+    case 'code39-extended':
+    case 'code93':
+    case 'codabar':
+    case 'itf':
+    case 'itf14':
+    case 'telepen':
+    case 'gs1-128':
+    case 'databar-omni':
+    case 'databar-limited':
+      return { ...base, symbology, textSize: 'standard' };
+    default:
+      return { ...base, symbology };
   }
 }

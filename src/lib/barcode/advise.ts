@@ -42,6 +42,18 @@ function adviseSize({ document }: ValidatedBarcode, layout: BarcodeLayout): Barc
   const { moduleWidthMm, barHeightMm } = document.size;
   const { nominal, kind } = FORMATS[document.symbology];
 
+  if (kind === 'stacked') {
+    // Row heights are fixed in modules by the standard, so only the module width can be small.
+    if (moduleWidthMm >= SMALL_MODULE_MM) return [];
+    return [
+      {
+        id: 'small-module',
+        severity: 'caution',
+        message: 'Modules this narrow need a sharp printer and a high-resolution scanner.',
+      },
+    ];
+  }
+
   if (kind === 'matrix') {
     if (moduleWidthMm >= SMALL_SQUARE_MM) return [];
     return [
